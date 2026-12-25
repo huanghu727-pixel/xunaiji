@@ -26,34 +26,34 @@ describe('ProgressStore', () => {
     const progress = new ProgressStore(storage, 'test-progress');
 
     expect(progress.hasProgress()).toBe(false);
-    expect(progress.getBestTimeMs('level-01-demo')).toBeNull();
+    expect(progress.getBestTimeMs('level-01-test')).toBeNull();
 
-    progress.recordCompletion('level-01-demo', 12_345.6);
+    progress.recordCompletion('level-01-test', 12_345.6);
 
     expect(progress.hasProgress()).toBe(true);
-    expect(progress.isCompleted('level-01-demo')).toBe(true);
-    expect(progress.getBestTimeMs('level-01-demo')).toBe(12_346);
+    expect(progress.isCompleted('level-01-test')).toBe(true);
+    expect(progress.getBestTimeMs('level-01-test')).toBe(12_346);
   });
 
   it('重复通关只保留更短的用时', () => {
     const progress = new ProgressStore(new MemoryStorage(), 'test-progress');
 
-    progress.recordCompletion('level-01-demo', 9_000);
-    progress.recordCompletion('level-01-demo', 12_000);
-    expect(progress.getBestTimeMs('level-01-demo')).toBe(9_000);
+    progress.recordCompletion('level-01-test', 9_000);
+    progress.recordCompletion('level-01-test', 12_000);
+    expect(progress.getBestTimeMs('level-01-test')).toBe(9_000);
 
-    progress.recordCompletion('level-01-demo', 7_200);
-    expect(progress.getBestTimeMs('level-01-demo')).toBe(7_200);
+    progress.recordCompletion('level-01-test', 7_200);
+    expect(progress.getBestTimeMs('level-01-test')).toBe(7_200);
   });
 
   it('会把异常用时归零而不写入 NaN', () => {
     const progress = new ProgressStore(new MemoryStorage(), 'test-progress');
 
-    progress.recordCompletion('level-01-demo', Number.NaN);
-    expect(progress.getBestTimeMs('level-01-demo')).toBe(0);
+    progress.recordCompletion('level-01-test', Number.NaN);
+    expect(progress.getBestTimeMs('level-01-test')).toBe(0);
 
-    progress.recordCompletion('level-01-demo', -50);
-    expect(progress.getBestTimeMs('level-01-demo')).toBe(0);
+    progress.recordCompletion('level-01-test', -50);
+    expect(progress.getBestTimeMs('level-01-test')).toBe(0);
   });
 
   it('损坏的存档会被当作新游戏处理', () => {
@@ -68,7 +68,7 @@ describe('ProgressStore', () => {
 
   it('重置后清空全部记录', () => {
     const progress = new ProgressStore(new MemoryStorage(), 'test-progress');
-    progress.recordCompletion('level-01-demo', 1_000);
+    progress.recordCompletion('level-01-test', 1_000);
 
     progress.reset();
 
@@ -78,9 +78,9 @@ describe('ProgressStore', () => {
   it('无可用存储时仍能在内存中完成当前游戏流程', () => {
     const progress = new ProgressStore(null, 'test-progress');
 
-    progress.recordCompletion('level-01-demo', 2_500);
+    progress.recordCompletion('level-01-test', 2_500);
 
     expect(progress.hasProgress()).toBe(false);
-    expect(progress.getBestTimeMs('level-01-demo')).toBeNull();
+    expect(progress.getBestTimeMs('level-01-test')).toBeNull();
   });
 });

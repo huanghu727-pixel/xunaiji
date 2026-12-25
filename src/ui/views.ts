@@ -3,6 +3,7 @@ import { button, el } from './dom';
 import { formatDuration } from './format';
 
 export interface TitleScreenOptions {
+  readonly canStart: boolean;
   readonly continueLabel: string | null;
   readonly onStart: () => void;
   readonly onContinue: () => void;
@@ -24,12 +25,24 @@ export function renderTitleScreen(
     el('p', 'game-tagline', GAME_SETTINGS.tagline),
   );
 
-  const actions = el('div', 'title-actions');
-  actions.append(button('开始游戏', 'button button--primary button--wide', options.onStart));
-  if (options.continueLabel) {
-    actions.append(
-      button(options.continueLabel, 'button button--secondary button--wide', options.onContinue),
+  if (!options.canStart) {
+    copy.append(
+      el(
+        'p',
+        'title-empty-note',
+        '当前还没有可用关卡。先在 docs/LEVEL_DESIGNS/ 编写关卡设计，再让 AI 实现 src/levels/level-xx-name/。',
+      ),
     );
+  }
+
+  const actions = el('div', 'title-actions');
+  if (options.canStart) {
+    actions.append(button('开始游戏', 'button button--primary button--wide', options.onStart));
+    if (options.continueLabel) {
+      actions.append(
+        button(options.continueLabel, 'button button--secondary button--wide', options.onContinue),
+      );
+    }
   }
 
   const footer = el('footer', 'title-footer');

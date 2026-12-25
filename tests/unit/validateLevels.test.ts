@@ -65,7 +65,7 @@ describe('validateLevelDefinitions', () => {
     ).toThrow(/未导出合法的关卡对象/);
   });
 
-  it('一个关卡都没有时拒绝启动', () => {
-    expect(() => validateLevelDefinitions([])).toThrow(/没有发现任何关卡/);
+  it('没有关卡时返回空列表，让标题页显示尚未配置提示', () => {
+    expect(validateLevelDefinitions([])).toEqual([]);
   });
 });

@@ -45,10 +45,7 @@ export class App {
     private readonly levels: readonly LevelDefinition[],
     private readonly progress: ProgressStore,
   ) {
-    if (levels.length === 0) {
-      throw new Error('至少需要一个关卡才能启动游戏。');
-    }
-
+    // 正式关卡尚未实现时允许空列表，标题页会显示“尚未配置关卡”的提示。
     const frame = el('main', 'game-frame');
     frame.setAttribute('aria-label', `${GAME_SETTINGS.name} 游戏窗口`);
 
@@ -83,17 +80,19 @@ export class App {
     this.state = 'title';
     this.setGameVisible(false);
 
+    const hasLevels = this.levels.length > 0;
     const completedCurrentLevels = this.levels.filter((level) =>
       this.progress.isCompleted(level.metadata.id),
     ).length;
     const nextIncomplete = this.firstIncompleteLevelIndex();
     const continueLabel =
-      completedCurrentLevels > 0 && nextIncomplete >= 0
+      hasLevels && completedCurrentLevels > 0 && nextIncomplete >= 0
         ? `继续游戏 · 第 ${nextIncomplete + 1} 关`
         : null;
 
     this.screenRoot.hidden = false;
     renderTitleScreen(this.screenRoot, {
+      canStart: hasLevels,
       continueLabel,
       onStart: () => this.requestFreshStart(),
       onContinue: () => this.continueGame(),
@@ -101,6 +100,9 @@ export class App {
   }
 
   private requestFreshStart(): void {
+    if (this.levels.length === 0) {
+      return;
+    }
     if (
       this.progress.hasProgress() &&
       !window.confirm('开始新游戏会清空已有的通关记录，确定继续吗？')
@@ -111,6 +113,10 @@ export class App {
   }
 
   private startFresh(): void {
+    if (this.levels.length === 0) {
+      this.showTitle();
+      return;
+    }
     this.progress.reset();
     this.showVideo('intro');
   }
@@ -147,7 +153,11 @@ export class App {
     }
 
     if (kind === 'intro') {
-      this.startLevel(0);
+      if (this.levels.length === 0) {
+        this.showTitle();
+      } else {
+        this.startLevel(0);
+      }
     } else {
       this.showEnding();
     }

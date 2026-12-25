@@ -100,7 +100,7 @@ export function validateLevelDefinitions(
   }
 
   if (candidates.length === 0) {
-    errors.push('没有发现任何关卡：请在 src/levels/level-xx-name/index.ts 导出关卡。');
+    return [];
   }
 
   if (errors.length > 0) {

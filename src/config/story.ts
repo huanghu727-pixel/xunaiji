@@ -29,7 +29,7 @@ export const STORY: StoryConfig = {
     skipLabel: '跳过开头',
     fallbackTitle: '片头动画尚未放置',
     fallbackText:
-      '将正式片头放到 public/media/intro.mp4，刷新后这里会自动播放。现在可以先进入示例关卡。',
+      '将正式片头放到 public/media/intro.mp4，刷新后这里会自动播放。正式关卡尚未实现时，可在 docs/LEVEL_DESIGNS/ 中编写设计并让 AI 实现。',
     continueLabel: '继续进入关卡',
     sources: [
       { src: 'media/intro.mp4', type: 'video/mp4' },

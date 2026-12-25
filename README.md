@@ -1,6 +1,6 @@
 # 未命名闯关游戏
 
-一个在浏览器中直接游玩的 2D 闯关游戏框架。技术栈为 Phaser + TypeScript + Vite，包含标题页、片头/片尾视频接入、自动发现关卡、示例关卡、本地续玩、结算页与自动化测试。
+一个在浏览器中直接游玩的 2D 闯关游戏框架。技术栈为 Phaser + TypeScript + Vite，包含标题页、片头/片尾视频接入、自动发现关卡、本地续玩、结算页与自动化测试。正式关卡当前尚未实现，标题页会提示先编写关卡设计。
 
 ## 立即运行
 
@@ -45,7 +45,7 @@ npm run dev
 - 实现与接入步骤：[docs/LEVEL_GUIDE.md](docs/LEVEL_GUIDE.md)
 - 素材规格、命名与交接：[docs/ASSET_HANDOFF_GUIDE.md](docs/ASSET_HANDOFF_GUIDE.md)
 
-开发模式下可用 `http://127.0.0.1:5173/?level=level-01-demo` 直接进入某一关；只有开发服务器识别该参数。
+实现正式关卡后，开发模式可用 `http://127.0.0.1:5173/?level=level-02-forest` 直接进入该关；只有开发服务器识别该参数。
 
 ## 给其他 AI 的说明
 
