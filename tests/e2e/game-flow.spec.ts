@@ -198,6 +198,31 @@ async function startSeventhLevelFromSavedProgress(page: Page): Promise<void> {
   await expect(page.locator('.hud-title')).toHaveText('鬼屋探险');
   await expect(page.locator('canvas')).toBeVisible();
 }
+async function startEighthLevelFromSavedProgress(page: Page): Promise<void> {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'xunaiji.progress.v1',
+      JSON.stringify({
+        version: 1,
+        completed: {
+          'level-01-jump': { bestTimeMs: 4_200, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'skipped' },
+          'level-02-storytelling': { bestTimeMs: 8_400, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'skipped' },
+          'level-03-sleep': { bestTimeMs: 32_000, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'skipped' },
+          'level-04-performance': { bestTimeMs: 30_500, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'completed' },
+          'level-05-wealth': { bestTimeMs: 20_500, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'completed' },
+          'level-06-racing': { bestTimeMs: 20_000, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'completed' },
+          'level-07-haunted-house': { bestTimeMs: 10_500, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'completed' },
+        },
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '继续游戏 · 第 8 关' }).click();
+  await expect(page.locator('.hud-title')).toHaveText('健身');
+  await expect(page.locator('canvas')).toBeVisible();
+}
 async function chooseOptionAndWaitForFailure(
   page: Page,
   index: number,
@@ -422,11 +447,41 @@ test('第七关勇气耗尽无跳过，第一视角抵达出口后通关', async
   await page.clock.runFor(4_200);
   await page.keyboard.up('ArrowUp');
 
-  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  await expect(page.locator('.hud-title')).toHaveText('健身');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
     return raw ? JSON.parse(raw) : null;
   });
   expect(saved.completed['level-07-haunted-house'].completionKind).toBe('completed');
+  expect(pageErrors).toEqual([]);
+});
+test('第八关哑铃掉落无跳过，快速点击坚持三十秒后完成全流程', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await startEighthLevelFromSavedProgress(page);
+
+  await page.clock.runFor(4_000);
+  await expect(page.getByRole('heading', { name: '哑铃掉落' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '重试' }).click();
+  await page.clock.runFor(500);
+  for (let index = 0; index < 167; index += 1) {
+    await page.mouse.click(640, 400);
+    await page.clock.runFor(181);
+  }
+
+  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('xunaiji.progress.v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(saved.completed['level-08-fitness'].completionKind).toBe('completed');
+
+  await page.getByRole('button', { name: '跳过结尾' }).click();
+  await expect(page.getByRole('heading', { name: '通关完成' })).toBeVisible();
+  await expect(page.locator('.ending-stat-value').first()).toHaveText('8');
   expect(pageErrors).toEqual([]);
 });
