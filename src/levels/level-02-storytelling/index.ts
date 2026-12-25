@@ -134,7 +134,7 @@ class StorytellingLevelScene extends LevelScene {
       })
       .setOrigin(0.5);
     const title = this.add
-      .text(config.story.bookX, config.story.bookY - 86, STORY_CONTENT.title, {
+      .text(config.story.bookX, config.story.bookY - 102, STORY_CONTENT.title, {
         ...TEXT_STYLE,
         fontFamily: '"Noto Serif CJK SC", "Songti SC", serif',
         fontSize: '32px',
@@ -143,20 +143,20 @@ class StorytellingLevelScene extends LevelScene {
       })
       .setOrigin(0.5);
     const body = this.add
-      .text(config.story.bookX, config.story.bookY + 8, STORY_CONTENT.paragraphs.join('\n\n'), {
+      .text(config.story.bookX, config.story.bookY + 42, STORY_CONTENT.paragraphs.join('\n'), {
         ...TEXT_STYLE,
-        fontSize: '21px',
+        fontSize: '19px',
         color: '#503b32',
         strokeThickness: 0,
         align: 'center',
-        lineSpacing: 12,
-        wordWrap: { width: 650 },
+        lineSpacing: 8,
+        wordWrap: { width: 680, useAdvancedWrap: true },
       })
       .setOrigin(0.5);
     this.countdownText = this.add
       .text(
         config.story.bookX,
-        config.story.bookY + config.story.bookHeight / 2 - 42,
+        config.story.bookY + 150,
         `故事将在 ${this.remainingStorySeconds} 秒后隐藏`,
         {
           ...TEXT_STYLE,

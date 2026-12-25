@@ -13,16 +13,16 @@ export const metadata: LevelMetadata = {
   id: 'level-03-sleep',
   title: '戒掉久睡',
   order: 3,
-  summary: '不断撑开越来越沉的眼皮，黑眼圈却让眼睛闭合得更快。',
+  summary: '躺在床上无法入睡，只能不断撑开越来越沉的眼皮。',
   skipAfterFailure: true,
 };
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#241b15',
-  stroke: '#f5efe1',
-  strokeThickness: 2,
+  color: '#fff0c7',
+  stroke: '#1a1014',
+  strokeThickness: 3,
 };
 
 class SleepLevelScene extends LevelScene {
@@ -52,53 +52,73 @@ class SleepLevelScene extends LevelScene {
 
     const config = LEVEL_THREE_CONFIG;
     const eye = config.eye;
-    this.cameras.main.setBackgroundColor('#faf8ef');
+    this.cameras.main.setBackgroundColor('#151221');
     this.add
       .image(0, 0, ASSET_KEYS.background)
       .setOrigin(0)
       .setDisplaySize(1280, 720)
-      .setDepth(-20);
+      .setDepth(-30);
     this.add
-      .image(eye.centerX, 365, ASSET_KEYS.playerHead)
-      .setDisplaySize(640, 480)
-      .setDepth(0);
-    this.darkCircle = this.add
-      .image(eye.centerX, eye.centerY + 8, ASSET_KEYS.darkCircle)
-      .setDisplaySize(330, 196)
-      .setAlpha(0)
+      .image(config.bed.x, config.bed.y, ASSET_KEYS.bedBase)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(config.bed.displayWidth, config.bed.displayHeight)
+      .setDepth(-10);
+    this.add
+      .image(config.blanket.x, config.blanket.y, ASSET_KEYS.blanket)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(config.blanket.displayWidth, config.blanket.displayHeight)
       .setDepth(1);
     this.add
+      .image(config.head.x, config.head.y, ASSET_KEYS.playerHead)
+      .setDisplaySize(config.head.displayWidth, config.head.displayHeight)
+      .setDepth(3);
+
+    this.darkCircle = this.add
+      .image(eye.centerX, eye.centerY + 8, ASSET_KEYS.darkCircle)
+      .setDisplaySize(160, 100)
+      .setAlpha(0)
+      .setDepth(4);
+    this.add
       .image(eye.centerX, eye.centerY, ASSET_KEYS.eyeOpen)
-      .setDisplaySize(240, 150)
-      .setDepth(2);
+      .setDisplaySize(126, 78)
+      .setDepth(5);
     this.upperLid = this.add
       .image(eye.centerX, eye.openTopY, ASSET_KEYS.upperLid)
       .setOrigin(0.5, 1)
-      .setDisplaySize(260, 175)
-      .setDepth(4);
+      .setDisplaySize(150, 60)
+      .setDepth(6);
     this.lowerLid = this.add
       .image(eye.centerX, eye.openBottomY, ASSET_KEYS.lowerLid)
       .setOrigin(0.5, 0)
-      .setDisplaySize(260, 86)
-      .setDepth(4);
+      .setDisplaySize(150, 55)
+      .setDepth(6);
 
+    this.add
+      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
+      .setOrigin(0)
+      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
+      .setDepth(99)
+      .setScrollFactor(0);
     this.statusText = this.add
       .text(config.ui.panelX, config.ui.panelY, '', {
         ...TEXT_STYLE,
         fontSize: '22px',
       })
-      .setDepth(100);
+      .setDepth(100)
+      .setScrollFactor(0);
     this.stageText = this.add
       .text(config.ui.panelX, config.ui.panelY + 42, '', {
         ...TEXT_STYLE,
-        color: '#9c4938',
+        fontSize: '19px',
+        color: '#f4bf4f',
       })
-      .setDepth(100);
+      .setDepth(100)
+      .setScrollFactor(0);
     this.add
-      .text(640, 650, '点击画面撑开眼皮；黑眼圈每深一层，闭合速度都会提高', {
+      .text(640, 674, '点击画面撑开眼皮；黑眼圈每深一层，闭合速度都会提高', {
         ...TEXT_STYLE,
         fontSize: '18px',
-        color: '#5d4939',
+        color: '#ffe7a8',
       })
       .setOrigin(0.5)
       .setDepth(100);
@@ -163,9 +183,9 @@ class SleepLevelScene extends LevelScene {
     const eye = config.eye;
     const closureRange = eye.openBottomY - eye.openTopY;
     this.upperLid.setY(eye.openTopY + this.closure * closureRange);
-    this.lowerLid.setY(eye.openBottomY - this.closure * 86);
+    this.lowerLid.setY(eye.openBottomY - this.closure * eye.lowerLidTravelPx);
     this.darkCircle.setAlpha(getDarkCircleAlpha(stage, config.closure.maxStage));
-    this.darkCircle.setScale(1 + stage * 0.035);
+    this.darkCircle.setScale(1 + stage * 0.018);
     this.statusText.setText(
       `睁眼时间  ${(this.elapsedMs / 1_000).toFixed(1)} / ${(config.targetHoldMs / 1_000).toFixed(0)} 秒`,
     );
@@ -180,6 +200,7 @@ class SleepLevelScene extends LevelScene {
     }
     this.finished = true;
     this.input.off('pointerdown', this.handlePointerDown, this);
+    const targetSeconds = (LEVEL_THREE_CONFIG.targetHoldMs / 1_000).toFixed(0);
     const reachedSkipThreshold = canSkipSleepAttempt(
       this.elapsedMs,
       LEVEL_THREE_CONFIG.targetHoldMs,
@@ -188,7 +209,7 @@ class SleepLevelScene extends LevelScene {
       title: '眼睛完全闭上了',
       message: reachedSkipThreshold
         ? `这次坚持了 ${(this.elapsedMs / 1_000).toFixed(1)} 秒，最终眼皮还是闭上了。`
-        : `本次坚持 ${(this.elapsedMs / 1_000).toFixed(1)} 秒，还没到 30 秒眼皮就完全闭合。`,
+        : `本次坚持 ${(this.elapsedMs / 1_000).toFixed(1)} 秒，还没到 ${targetSeconds} 秒眼皮就完全闭合。`,
       allowSkip: reachedSkipThreshold,
       allowRetry: true,
     });

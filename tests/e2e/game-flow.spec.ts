@@ -313,7 +313,7 @@ test('第二关故事隐藏后才可作答，尝试四项后只显示跳过并�
   expect(pageErrors).toEqual([]);
 });
 
-test('第三关未满 30 秒无跳过，坚持超过 30 秒后最终闭眼可跳过', async ({ page }) => {
+test('第三关未满 15 秒无跳过，坚持超过 15 秒后最终闭眼可跳过', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 

@@ -28,8 +28,8 @@ describe('level-03-sleep mechanics', () => {
     expect(getDarkCircleAlpha(0, 6)).toBeLessThan(getDarkCircleAlpha(4, 6));
   });
 
-  it('只有坚持达到 30 秒后，最终闭眼才允许跳过', () => {
-    expect(canSkipSleepAttempt(29_999, LEVEL_THREE_CONFIG.targetHoldMs)).toBe(false);
-    expect(canSkipSleepAttempt(30_000, LEVEL_THREE_CONFIG.targetHoldMs)).toBe(true);
+  it('只有坚持达到 15 秒后，最终闭眼才允许跳过', () => {
+    expect(canSkipSleepAttempt(14_999, LEVEL_THREE_CONFIG.targetHoldMs)).toBe(false);
+    expect(canSkipSleepAttempt(15_000, LEVEL_THREE_CONFIG.targetHoldMs)).toBe(true);
   });
 });

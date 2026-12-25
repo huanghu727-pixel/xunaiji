@@ -5,17 +5,18 @@ export interface StoryOptionContent {
 }
 
 export const STORY_CONTENT = {
-  label: '占位故事（等待正式内容）',
-  title: '待替换故事页',
+  label: '午夜故事 · 页角沾着墨迹',
+  title: '无翼鸟与午夜之门',
   paragraphs: [
-    '这一段文字只用于验证“阅读五秒后隐藏”的玩法。',
-    '正式故事、插图、题目和选项尚未提供，接入时整体替换本配置即可。',
+    '很久以前，一只无翼鸟住在没有星光的城里。\n它听说，城市尽头有一扇只在午夜打开的门。',
+    '它翻过矮墙，绕过沉睡的钟楼，终于来到门前。\n可故事最后一页上，门后的答案被一滴墨水盖住了。',
+    '书页上只剩下一句话：\n别选最响亮的答案，先听听你记得的那一页。',
   ],
-  question: '这是一道占位单选题。正式题目尚未提供，请选择一个占位选项。',
+  question: '故事里，无翼鸟走到午夜之门前，手里拿着什么？',
   options: [
-    { id: 'option-a', letter: 'A', label: '占位选项 A' },
-    { id: 'option-b', letter: 'B', label: '占位选项 B' },
-    { id: 'option-c', letter: 'C', label: '占位选项 C' },
-    { id: 'option-d', letter: 'D', label: '占位选项 D' },
+    { id: 'option-a', letter: 'A', label: '一盏从窗台借来的小灯' },
+    { id: 'option-b', letter: 'B', label: '一页写着自己名字的纸' },
+    { id: 'option-c', letter: 'C', label: '一枚不会响的铜铃' },
+    { id: 'option-d', letter: 'D', label: '一根从钟楼掉下的指针' },
   ] satisfies readonly StoryOptionContent[],
 } as const;
