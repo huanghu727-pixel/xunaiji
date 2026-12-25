@@ -6,7 +6,7 @@
 
 - 每个关卡一个 Markdown 文件，文件名与未来的关卡 ID 保持一致：`level-02-forest.md`。
 - 复制 `_TEMPLATE.md` 填写；`_` 开头文件只是模板，不当作关卡。
-- 实现某一关时，让 AI 阅读 `docs/LEVEL_DESIGNS/<关卡ID>.md`，并遵守 `docs/AI_KICKOFF_PROMPT.md` 第 2 节的通用实现规则。
+- 实现某一关时，让 AI 阅读 `docs/LEVEL_DESIGNS/COMMON.md`、`docs/LEVEL_DESIGNS/<关卡ID>.md`，并遵守 `docs/AI_KICKOFF_PROMPT.md` 第 2 节的通用实现规则。
 - 设计里不要提前把最终美术/音效定死；美术方向写“创作方向”即可。真正需要队友交付的素材规格，由编码 AI 从玩法反推写入 `src/levels/<关卡ID>/assets/ASSET_SLOTS.md`。
 
 ## 状态说明
@@ -23,5 +23,9 @@
 
 | 设计文件 | 关卡 ID | 排序 order | 标题 | 设计状态 | 代码状态 | 素材状态 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [level-01-jump.md](level-01-jump.md) | `level-01-jump` | 1 | 跳跃 | 已确认 | 未实现 | 未交付 | 不可正常通关；伤痕达 3 的失败结算出现跳过 |
+| [level-02-storytelling.md](level-02-storytelling.md) | `level-02-storytelling` | 2 | 学讲故事 | 已确认 | 未实现 | 未交付 | 每次选择失败；尝试完四个选项后的结算出现跳过 |
+| [level-03-sleep.md](level-03-sleep.md) | `level-03-sleep` | 3 | 戒掉久睡 | 已确认 | 未实现 | 未交付 | 不可正常通关；保持睁眼超过 30 秒后的失败结算出现跳过 |
+| [level-04-performance.md](level-04-performance.md) | `level-04-performance` | 4 | 业绩第一 | 已确认 | 未实现 | 未交付 | 维持文件高度在安全区间 30 秒通关；无跳过 |
 
-填完设计文件后，在表格里补一行，方便查看整体进度。
+通用设定见 [COMMON.md](COMMON.md)。填完设计文件后，在表格里补一行，方便查看整体进度。

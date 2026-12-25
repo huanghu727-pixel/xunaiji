@@ -34,7 +34,7 @@
 
 ```text
 关卡设计如下：
-请阅读 docs/LEVEL_DESIGNS/level-02-forest.md，严格按该文件实现本关。文件中未写清楚的地方不要擅自定稿，先列出问题；其余保持最小、可替换的占位实现。
+请阅读 docs/LEVEL_DESIGNS/COMMON.md 和 docs/LEVEL_DESIGNS/level-02-forest.md，严格按这两个文件实现本关。文件中未写清楚的地方不要擅自定稿，先列出问题；其余保持最小、可替换的占位实现。
 ```
 
 ```text

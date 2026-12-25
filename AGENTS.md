@@ -5,7 +5,7 @@
 ## 每次开始工作前
 
 1. 先完整阅读 `PROJECT.md`。它是产品范围、技术约束和协作边界的唯一事实来源。
-2. 如果任务涉及新增、修改关卡或替换关卡素材，再阅读 `docs/LEVEL_GUIDE.md` 和 `docs/ASSET_HANDOFF_GUIDE.md`。实现正式关卡时，若 `docs/LEVEL_DESIGNS/` 中存在同名设计文件，必须完整阅读并以其为玩法输入。
+2. 如果任务涉及新增、修改关卡或替换关卡素材，再阅读 `docs/LEVEL_GUIDE.md` 和 `docs/ASSET_HANDOFF_GUIDE.md`。实现正式关卡时，必须阅读 `docs/LEVEL_DESIGNS/COMMON.md`；若 `docs/LEVEL_DESIGNS/` 中存在同名设计文件，也必须完整阅读并以其为玩法输入。
 3. 查看 `git status` 和当前分支；不要覆盖、回退或格式化与你任务无关的改动。
 4. 分清任务类型：维护框架、实现某一关的玩法占位，还是把队友交付的正式素材接入某一关。
 
