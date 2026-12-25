@@ -52,7 +52,7 @@
 | 运行时 | Node.js `>=22.12.0`、npm | 版本写入 `package.json` 和 `package-lock.json` |
 | 页面 UI | 原生 DOM + CSS | 标题、视频、HUD、结算、错误页由应用控制，不依赖额外 UI 框架 |
 | 测试 | Vitest + Playwright | 单元测试纯逻辑；Playwright 在真实浏览器验证完整流程 |
-| 存储 | 浏览器 `localStorage` | 记录已通关关卡与最佳用时；无后端、无跨设备同步 |
+| 存储 | 浏览器 `localStorage` | 记录已通关关卡、完成方式（正常完成或跳过）与最佳用时；无后端、无跨设备同步 |
 | 部署 | 静态托管 `dist/` | 无服务端路由；游戏页面只有一个入口 |
 
 Phaser 刻意锁定在成熟的 `3.x`，不要因为 npm 上存在更高主版本就自动升级。升级 Phaser、Vite、TypeScript 或测试框架的主版本属于独立迁移任务，必须有兼容性验证。
@@ -77,7 +77,9 @@ Phaser 刻意锁定在成熟的 `3.x`，不要因为 npm 上存在更高主版�
 
 - 关卡由 `import.meta.glob('./level-*/index.ts')` 自动发现，并按 `metadata.order` 升序排列。
 - 进入关卡时，流程层生成一次性 `LevelRuntime`，记录本关开始时间与当前会话编号。
-- 关卡调用 `completeLevel()` 后，流程层记录通关和本关用时，然后进入下一关；如果是最后一关，则进入片尾。
+- 关卡调用 `completeLevel()` 后，流程层记录正常完成和本关用时，然后进入下一关；如果是最后一关，则进入片尾。
+- 关卡调用 `failLevel()` 后，流程层停止关卡场景并用原生 DOM 显示失败结算。只有 `metadata.skipAfterFailure === true` 的关卡才显示“跳过”；该字段默认关闭，第四关及以后不得开启。
+- 失败结算中的“重试”重新进入当前关并重置关卡内部状态。“跳过”调用公共 `skip()` 流程，以 `completionKind: "skipped"` 保存为已完成，再按正常顺序进入下一关或片尾；重复点击会被当前会话校验忽略。
 - 旧场景或重复回调因会话编号不匹配会被忽略。
 - 顶部 HUD 的“重新开始”会重新进入本关，不记录本次失败尝试的进度；“退出本关”确认后回标题，当前未完成的关卡不计入通关。
 
@@ -155,7 +157,7 @@ class MyLevel extends LevelScene {
   }
 
   protected buildLevel(): void {
-    // 创建本关对象、输入、碰撞、目标；完成时调用 this.completeLevel()
+    // 创建本关对象、输入、碰撞、目标；完成/失败时交还流程层。
   }
 
   protected teardownLevel(): void {
@@ -195,7 +197,7 @@ src/levels/level-xx-name/
 
 ### 关卡内禁止事项
 
-- 不直接调用另一个关卡、片尾、结算页或修改 `window.location`。
+- 不直接调用另一个关卡、片尾、结算页或修改 `window.location`；正常完成、失败结算和跳过只能分别通过 `completeLevel()`、`failLevel()` 与流程层提供的 `skip()` 交还控制权。
 - 不直接读写 `ProgressStore`；通关记录只由流程层写入。
 - 实现某一关时，不修改 `src/app/`、`src/game/`、`src/config/` 或其他关卡；确实需要新增公共能力时先报告主负责人。
 - 不把具体的角色立绘、平台贴图、背景、音效播放器直接硬编码进玩法逻辑，也不把正式图片未到时将就画出的占位矩形当成最终素材结构。

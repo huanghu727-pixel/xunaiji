@@ -3,6 +3,7 @@ import { GAME_SETTINGS } from '../config/game';
 import { STORY } from '../config/story';
 import type {
   LevelDefinition,
+  LevelFailureInput,
   LevelResultInput,
   LevelRuntime,
   LevelStartData,
@@ -17,7 +18,11 @@ import {
   type VideoFinishedReason,
   type VideoStageKind,
 } from '../ui/VideoStage';
-import { renderEndingScreen, renderTitleScreen } from '../ui/views';
+import {
+  renderEndingScreen,
+  renderLevelFailureScreen,
+  renderTitleScreen,
+} from '../ui/views';
 
 type ScreenState = 'title' | 'intro' | 'level' | 'outro' | 'ending';
 
@@ -36,6 +41,7 @@ export class App {
   private game: Phaser.Game | null = null;
   private videoStage: VideoStage | null = null;
   private activeLevel: ActiveLevel | null = null;
+  private failedSession: number | null = null;
   private runningSceneKey: string | null = null;
   private state: ScreenState = 'title';
   private sessionCounter = 0;
@@ -45,7 +51,6 @@ export class App {
     private readonly levels: readonly LevelDefinition[],
     private readonly progress: ProgressStore,
   ) {
-    // 正式关卡尚未实现时允许空列表，标题页会显示“尚未配置关卡”的提示。
     const frame = el('main', 'game-frame');
     frame.setAttribute('aria-label', `${GAME_SETTINGS.name} 游戏窗口`);
 
@@ -193,12 +198,19 @@ export class App {
       sceneKey,
     };
     this.activeLevel = active;
+    this.failedSession = null;
     this.runningSceneKey = sceneKey;
 
     const runtime: LevelRuntime = {
       levelId: definition.metadata.id,
       complete: (result?: LevelResultInput) => {
         this.handleLevelComplete(session, result);
+      },
+      fail: (failure: LevelFailureInput) => {
+        this.handleLevelFailure(session, failure);
+      },
+      skip: () => {
+        this.handleLevelSkip(session);
       },
       exit: () => {
         this.handleLevelExit(session);
@@ -233,11 +245,60 @@ export class App {
 
     // 立刻清空活动会话，避免同一帧内的重复回调再次推进流程。
     this.activeLevel = null;
+    this.failedSession = null;
     const elapsedMs = performance.now() - active.startedAt;
-    this.progress.recordCompletion(active.definition.metadata.id, elapsedMs);
+    this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'completed');
+    this.advanceAfterLevel(active);
+  }
 
+  private handleLevelFailure(session: number, failure: LevelFailureInput): void {
+    const active = this.activeLevel;
+    if (!active || active.session !== session || this.failedSession !== null) {
+      return;
+    }
+
+    this.failedSession = session;
+    this.stopRunningScene();
+    this.hudRoot.hidden = true;
+    this.screenRoot.hidden = false;
+    renderLevelFailureScreen(this.screenRoot, {
+      title: failure.title ?? '闯关失败',
+      message: failure.message,
+      canSkip: active.definition.metadata.skipAfterFailure === true,
+      onRetry: () => this.handleLevelRetry(session),
+      onSkip: () => this.handleLevelSkip(session),
+    });
+  }
+
+  private handleLevelRetry(session: number): void {
+    const active = this.activeLevel;
+    if (!active || active.session !== session || this.failedSession !== session) {
+      return;
+    }
+    this.startLevel(active.index);
+  }
+
+  private handleLevelSkip(session: number): void {
+    const active = this.activeLevel;
+    if (
+      !active ||
+      active.session !== session ||
+      this.failedSession !== session ||
+      active.definition.metadata.skipAfterFailure !== true
+    ) {
+      return;
+    }
+
+    this.activeLevel = null;
+    this.failedSession = null;
+    const elapsedMs = performance.now() - active.startedAt;
+    this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'skipped');
+    this.advanceAfterLevel(active);
+  }
+
+  private advanceAfterLevel(active: ActiveLevel): void {
     queueMicrotask(() => {
-      if (this.state !== 'level' || this.runningSceneKey !== active.sceneKey) {
+      if (this.state !== 'level' || this.sessionCounter !== active.session) {
         return;
       }
       const nextIndex = active.index + 1;
@@ -292,6 +353,7 @@ export class App {
 
   private leaveLevel(): void {
     this.activeLevel = null;
+    this.failedSession = null;
     this.stopRunningScene();
   }
 

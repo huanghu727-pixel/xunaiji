@@ -19,7 +19,7 @@
 1. 主负责人负责全部关卡玩法与代码，素材由队友设计交付。你是主负责人的编码 AI，不要要求队友修改源码。
 2. 先查看 git status、当前分支、相关源码、测试和现有文档，不要覆盖别人的未提交改动。
 3. 技术栈固定为 Phaser 3.90.0 + TypeScript + Vite + npm。不要升级主版本，不引入新依赖，除非任务明确要求并说明必要性。
-4. 关卡只能通过 LevelScene.completeLevel() 或 abandonLevel() 交还流程；不得直接跳下一关、播放片尾或修改全局流程状态。
+4. 关卡只能通过 LevelScene.completeLevel()、failLevel() 或 abandonLevel() 交还流程；失败后的“跳过”由流程层按元数据统一处理，不得直接跳下一关、播放片尾或修改全局流程状态。
 5. 所有可见、可听的关卡素材都必须设计成可替换槽位；玩法不能和占位图形、具体图片文件名或音频播放细节绑死。
 6. PROJECT.md 中尚未确认的故事、总关数、正式美术方向等不能擅自定稿。需要这些决定才能继续时先提问；其余用中性占位实现并列出待确认项。
 7. 完成后运行 npm run check；涉及页面、输入、流程、视频、素材或通关的改动还要运行 npm run test:e2e，并在真实浏览器验证目标关卡。不要声称未运行的检查通过。
@@ -59,7 +59,7 @@
 
 1. 先检查 git status 和当前分支。如果正在 main，从最新 main 新建 feature/level-02-forest 分支；不要覆盖未提交内容。
 2. 只新增或修改目标关卡目录 src/levels/level-02-forest/。不要修改 src/app/、src/game/、src/ui/、src/config/、其他关卡、依赖或手工注册表。若现有公共接口不足以实现玩法，先说明原因与最小方案，不要绕过边界。
-3. 按 LevelScene 模板实现玩法，通关只调用 this.completeLevel()，不要自己启动下一关、播放片尾或读写 localStorage。
+3. 按 LevelScene 模板实现玩法，通关/失败只调用 this.completeLevel() 或 this.failLevel()，不要自己启动下一关、播放片尾或读写 localStorage。
 4. 把素材做成可替换结构：
    - 在 assets/ 中建立稳定槽位映射（如 assetCatalog.ts 导出 ASSET_KEYS）、占位实现（如 placeholderAssets.ts）、正式素材入口与 final/ 目录。
    - 玩法代码只通过稳定 key 引用背景、角色、平台、机关、拾取物、终点、前景、动效、UI 图标、音乐和音效，不在多个文件散落原始文件名或临时纹理名。

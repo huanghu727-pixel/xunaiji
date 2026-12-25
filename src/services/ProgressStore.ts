@@ -4,9 +4,12 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+export type CompletionKind = 'completed' | 'skipped';
+
 export interface LevelProgress {
   readonly bestTimeMs: number;
   readonly completedAt: string;
+  readonly completionKind: CompletionKind;
 }
 
 export interface ProgressData {
@@ -48,9 +51,18 @@ export class ProgressStore {
         return emptyProgress();
       }
 
+      const completed: Record<string, LevelProgress> = {};
+      for (const [levelId, progress] of Object.entries(parsed.completed)) {
+        completed[levelId] = {
+          ...progress,
+          // 旧存档没有这个字段，一律按正常完成读取。
+          completionKind: progress.completionKind ?? 'completed',
+        };
+      }
+
       return {
         version: 1,
-        completed: { ...parsed.completed },
+        completed,
         updatedAt: parsed.updatedAt,
       };
     } catch {
@@ -72,12 +84,29 @@ export class ProgressStore {
     return this.load().completed[levelId]?.bestTimeMs ?? null;
   }
 
-  public recordCompletion(levelId: string, elapsedMs: number): ProgressData {
+  public getCompletionKind(levelId: string): CompletionKind | null {
+    return this.load().completed[levelId]?.completionKind ?? null;
+  }
+
+  public recordCompletion(
+    levelId: string,
+    elapsedMs: number,
+    completionKind: CompletionKind = 'completed',
+  ): ProgressData {
     const current = this.load();
     const normalized = normalizeElapsedMs(elapsedMs);
     const previous = current.completed[levelId];
-    const bestTimeMs =
-      previous === undefined ? normalized : Math.min(previous.bestTimeMs, normalized);
+    const skippedAfterCompletion =
+      previous?.completionKind === 'completed' && completionKind === 'skipped';
+    const completedAfterSkip =
+      previous?.completionKind === 'skipped' && completionKind === 'completed';
+    const bestTimeMs = skippedAfterCompletion
+      ? previous.bestTimeMs
+      : previous === undefined || completedAfterSkip
+        ? normalized
+        : Math.min(previous.bestTimeMs, normalized);
+    const effectiveKind =
+      previous?.completionKind === 'completed' ? 'completed' : completionKind;
 
     const next: ProgressData = {
       version: 1,
@@ -86,6 +115,7 @@ export class ProgressStore {
         [levelId]: {
           bestTimeMs,
           completedAt: new Date().toISOString(),
+          completionKind: effectiveKind,
         },
       },
       updatedAt: new Date().toISOString(),
@@ -142,7 +172,10 @@ export class ProgressStore {
         typeof progress.bestTimeMs === 'number' &&
         Number.isFinite(progress.bestTimeMs) &&
         progress.bestTimeMs >= 0 &&
-        typeof progress.completedAt === 'string'
+        typeof progress.completedAt === 'string' &&
+        (progress.completionKind === undefined ||
+          progress.completionKind === 'completed' ||
+          progress.completionKind === 'skipped')
       );
     });
   }

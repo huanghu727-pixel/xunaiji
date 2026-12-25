@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   levelSceneKey,
+  type LevelFailureInput,
   type LevelResultInput,
   type LevelRuntime,
   type LevelStartData,
@@ -48,7 +49,7 @@ export abstract class LevelScene extends Phaser.Scene {
   /** 可选：在 create 之前用 this.load.* 加载本关使用的图片、音频等资源。 */
   protected preloadLevel(): void {}
 
-  /** 在本方法中创建本关的场景、物理对象和输入。 */
+  /** 在本方法中创建本关的场景、物理对象、输入。 */
   protected abstract buildLevel(): void;
 
   /** 可选：清理本关自己创建的全局监听、计时器或外部订阅。 */
@@ -61,6 +62,24 @@ export abstract class LevelScene extends Phaser.Scene {
     }
     this.settled = true;
     this.runtime.complete(result);
+  }
+
+  /** 进入失败结算；是否允许跳过由关卡元数据和流程层共同决定。 */
+  protected failLevel(failure: LevelFailureInput): void {
+    if (this.settled || !this.runtime) {
+      return;
+    }
+    this.settled = true;
+    this.runtime.fail(failure);
+  }
+
+  /** 请求跳过本关；流程层会校验当前是否处于允许跳过的失败结算。 */
+  protected skipLevel(): void {
+    if (this.settled || !this.runtime) {
+      return;
+    }
+    this.settled = true;
+    this.runtime.skip();
   }
 
   /** 主动退出本关，返回标题界面；重复调用会被忽略。 */

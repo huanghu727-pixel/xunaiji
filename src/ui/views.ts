@@ -102,6 +102,42 @@ export function renderEndingScreen(
   container.replaceChildren(screen);
 }
 
+export interface LevelFailureScreenOptions {
+  readonly title: string;
+  readonly message: string;
+  readonly canSkip: boolean;
+  readonly onRetry: () => void;
+  readonly onSkip: () => void;
+}
+
+export function renderLevelFailureScreen(
+  container: HTMLElement,
+  options: LevelFailureScreenOptions,
+): void {
+  const screen = el('section', 'screen level-result-screen');
+  screen.dataset.screen = 'level-failure';
+
+  const card = el('div', 'level-result-card');
+  const copy = el('div', 'level-result-copy');
+  copy.append(
+    el('p', 'eyebrow', 'PRACTICE RESULT'),
+    el('h2', 'level-result-title', options.title),
+    el('p', 'level-result-message', options.message),
+  );
+
+  const actions = el('div', 'level-result-actions');
+  actions.append(
+    button('重试', 'button button--primary', options.onRetry),
+  );
+  if (options.canSkip) {
+    actions.append(button('跳过', 'button button--secondary', options.onSkip));
+  }
+
+  card.append(copy, actions);
+  screen.append(card);
+  container.replaceChildren(screen);
+}
+
 export function renderFatalScreen(container: HTMLElement, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   const screen = el('main', 'fatal-screen');
