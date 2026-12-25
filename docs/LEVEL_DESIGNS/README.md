@@ -27,5 +27,9 @@
 | [level-02-storytelling.md](level-02-storytelling.md) | `level-02-storytelling` | 2 | 学讲故事 | 已确认 | 未实现 | 未交付 | 每次选择失败；尝试完四个选项后的结算出现跳过 |
 | [level-03-sleep.md](level-03-sleep.md) | `level-03-sleep` | 3 | 戒掉久睡 | 已确认 | 未实现 | 未交付 | 不可正常通关；保持睁眼超过 30 秒后的失败结算出现跳过 |
 | [level-04-performance.md](level-04-performance.md) | `level-04-performance` | 4 | 业绩第一 | 已确认 | 未实现 | 未交付 | 维持文件高度在安全区间 30 秒通关；无跳过 |
+| [level-05-wealth.md](level-05-wealth.md) | `level-05-wealth` | 5 | 成为大款 | 已确认 | 未实现 | 未交付 | 商品同时影响负债和生命；维持达标一段时间通关；无跳过 |
+| [level-06-racing.md](level-06-racing.md) | `level-06-racing` | 6 | 飙车 | 已确认 | 未实现 | 未交付 | 倒计时内避开车辆到达终点；撞车减速；无跳过 |
+| [level-07-haunted-house.md](level-07-haunted-house.md) | `level-07-haunted-house` | 7 | 鬼屋探险 | 已确认 | 未实现 | 未交付 | 第一视角迷宫；勇气归零前到达出口；无跳过 |
+| [level-08-fitness.md](level-08-fitness.md) | `level-08-fitness` | 8 | 健身 | 已确认 | 未实现 | 未交付 | 点击压住腿部颤抖，坚持 30 秒通关；无跳过 |
 
 通用设定见 [COMMON.md](COMMON.md)。填完设计文件后，在表格里补一行，方便查看整体进度。
