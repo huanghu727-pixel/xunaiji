@@ -16,16 +16,26 @@ export function renderTitleScreen(
 ): void {
   const screen = el('section', 'screen title-screen');
   screen.dataset.screen = 'title';
-  screen.style.backgroundImage = `linear-gradient(90deg, rgba(251, 248, 236, 0.98) 0%, rgba(251, 248, 236, 0.92) 42%, rgba(251, 248, 236, 0.08) 68%), url("${resolvePublicAssetUrl('pixel-title.svg')}")`;
+  screen.style.backgroundImage = `linear-gradient(90deg, rgba(251, 248, 236, 0.99) 0%, rgba(251, 248, 236, 0.96) 34%, rgba(251, 248, 236, 0.44) 54%, rgba(251, 248, 236, 0) 76%), url("${resolvePublicAssetUrl('pixel-title.png')}")`;
   screen.style.backgroundSize = '100% 100%, cover';
   screen.style.backgroundPosition = 'center';
 
   const halo = el('div', 'title-halo');
   halo.setAttribute('aria-hidden', 'true');
   const copy = el('div', 'title-copy');
+  const title = el('h1', 'game-title');
+  if (GAME_SETTINGS.name.length >= 5) {
+    const splitAt = Math.floor(GAME_SETTINGS.name.length / 2);
+    title.append(
+      el('span', 'game-title-line', GAME_SETTINGS.name.slice(0, splitAt)),
+      el('span', 'game-title-line', GAME_SETTINGS.name.slice(splitAt)),
+    );
+  } else {
+    title.textContent = GAME_SETTINGS.name;
+  }
   copy.append(
     el('p', 'eyebrow', 'A TWO-DIMENSIONAL JOURNEY'),
-    el('h1', 'game-title', GAME_SETTINGS.name),
+    title,
     el('p', 'game-tagline', GAME_SETTINGS.tagline),
   );
 
@@ -56,10 +66,11 @@ export function renderTitleScreen(
     el('span', 'title-footer-line'),
   );
 
-  screen.append(halo, copy, actions, footer);
+  const menu = el('div', 'title-menu');
+  menu.append(copy, actions);
+  screen.append(halo, menu, footer);
   container.replaceChildren(screen);
 }
-
 export interface EndingScreenOptions {
   readonly levelCount: number;
   readonly totalBestTimeMs: number;

@@ -252,6 +252,12 @@ class JumpLevelScene extends LevelScene {
 
   private createPracticePanel(groundSurfaceY: number): void {
     const config = LEVEL_ONE_CONFIG;
+    this.add
+      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.practicePanel)
+      .setOrigin(0)
+      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
+      .setDepth(90)
+      .setScrollFactor(0);
     this.heightText = this.add
       .text(config.ui.panelX, config.ui.panelY, '', TEXT_STYLE)
       .setDepth(100)
@@ -332,7 +338,7 @@ class JumpLevelScene extends LevelScene {
         scarIconStartX +
           index * (LEVEL_ONE_CONFIG.ui.scarIconSize + LEVEL_ONE_CONFIG.ui.scarIconGap),
       );
-      icon.setAlpha(index < this.scars ? 1 : 0.18);
+      icon.setAlpha(index < this.scars ? 1 : 0.34);
     });
   }
 }
