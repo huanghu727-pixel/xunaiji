@@ -20,7 +20,7 @@
 | 已接入 | `obstacle-high` | `level-01-jump:obstacle-high` | `obstacle-high.png` | 透明背景静态图，PNG | 96×396 | 中心横向、底边贴地；固定显示 96×396，不按透明边界推碰撞 | 11 逻辑单位高的主要阻挡物，必须一眼看出远高于角色且不可越过。碰撞体固定为 96×396 | 灰色高石墙、裂纹和顶部压顶 | 高 |
 | 已接入 | `goal-flag` | `level-01-jump:goal-flag` | `goal-flag.png` | 透明背景静态图，PNG | 90×160 | 中心横向、底边贴地；固定显示尺寸 | 高障碍右侧的理论终点小旗。不要画成看起来可以轻易到达；仅表现旗与底座 | 灰白旗杆、砖红旗面、石块底座 | 中 |
 | 已接入 | `ui-scar` | `level-01-jump:ui-scar` | `ui-scar.png` | 透明背景静态图，PNG | 24×24 | 中心锚点；HUD 中固定 24×24，三枚横排 | 伤痕计数图标；达到三枚触发失败。不要依赖轮廓决定计数 | 米白描边、珊瑚红叉号 | 中 |
-| 已接入 | `ui-practice-panel` | `level-01-jump:ui-practice-panel` | `ui-practice-panel.png` | 透明背景静态图，PNG | 470×238 | 左上角固定显示；文字由代码叠加 | 训练记录底板。只提供纸张、描边和装饰，不烘焙文字或数值 | 米白纸张、深墨边框、砖红与金色小标记 | 高 |
+| 已接入 | `ui-practice-panel` | `level-01-jump:ui-practice-panel` | `ui-practice-panel.png` | 透明背景静态图，PNG | 470×184 | 左上角固定显示；文字由代码叠加 | 训练记录底板。只提供纸张、描边和装饰，不烘焙文字或数值 | 米白纸张、深墨边框、砖红与金色小标记 | 高 |
 | 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG/WebP | 共享库统一；本关显示尺寸 80×88 | 中心锚点；物理体固定 44×64，脚底与显示底边对齐 | 无翼鸟主角。本关仅需朝右和翻转朝左的待机轮廓；受伤通过统一受击 tint 表现，不另定稿角色 | `src/shared/assets/placeholder/wingless-bird-idle.png` 精细共享占位；正式形象仍未定稿 | 高（共享库） |
 
 ## 代码文本与流程 UI
