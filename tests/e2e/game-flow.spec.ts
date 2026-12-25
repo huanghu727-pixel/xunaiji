@@ -129,6 +129,28 @@ async function startFourthLevelFromSavedProgress(page: Page): Promise<void> {
   await expect(page.locator('.hud-title')).toHaveText('业绩第一');
   await expect(page.locator('canvas')).toBeVisible();
 }
+async function startFifthLevelFromSavedProgress(page: Page): Promise<void> {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'xunaiji.progress.v1',
+      JSON.stringify({
+        version: 1,
+        completed: {
+          'level-01-jump': { bestTimeMs: 4_200, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'skipped' },
+          'level-02-storytelling': { bestTimeMs: 8_400, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'skipped' },
+          'level-03-sleep': { bestTimeMs: 32_000, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'skipped' },
+          'level-04-performance': { bestTimeMs: 30_500, completedAt: '2026-01-01T00:00:00.000Z', completionKind: 'completed' },
+        },
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '继续游戏 · 第 5 关' }).click();
+  await expect(page.locator('.hud-title')).toHaveText('成为大款');
+  await expect(page.locator('canvas')).toBeVisible();
+}
 async function chooseOptionAndWaitForFailure(
   page: Page,
   index: number,
@@ -270,11 +292,38 @@ test('第四关失败无跳过，维持安全高度三十秒后正常通关', as
   }
   await page.clock.runFor(2_500);
 
-  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  await expect(page.locator('.hud-title')).toHaveText('成为大款');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
     return raw ? JSON.parse(raw) : null;
   });
   expect(saved.completed['level-04-performance'].completionKind).toBe('completed');
+  expect(pageErrors).toEqual([]);
+});
+test('第五关数值越界无跳过，合理购物维持二十秒后通关', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await startFifthLevelFromSavedProgress(page);
+
+  await page.clock.runFor(12_000);
+  await expect(page.getByRole('heading', { name: '财务状态失控' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '重试' }).click();
+  await page.clock.runFor(500);
+  for (let index = 0; index < 7; index += 1) {
+    await page.clock.runFor(3_000);
+    await page.mouse.click(220, 290);
+  }
+  await page.clock.runFor(2_000);
+
+  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('xunaiji.progress.v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(saved.completed['level-05-wealth'].completionKind).toBe('completed');
   expect(pageErrors).toEqual([]);
 });
