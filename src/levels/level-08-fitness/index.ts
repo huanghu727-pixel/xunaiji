@@ -14,9 +14,9 @@ export const metadata: LevelMetadata = {
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#edf6ff',
-  stroke: '#07111f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
 };
 
 class FitnessLevelScene extends LevelScene {
@@ -48,7 +48,7 @@ class FitnessLevelScene extends LevelScene {
     this.lastClickAt = Number.NEGATIVE_INFINITY;
     this.finished = false;
 
-    this.cameras.main.setBackgroundColor('#0d1720');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.add.image(0, 0, ASSET_KEYS.background).setOrigin(0).setDisplaySize(1280, 720).setDepth(-20);
     this.add
       .image(config.layout.benchX, config.layout.benchY, ASSET_KEYS.bench)
@@ -90,14 +90,14 @@ class FitnessLevelScene extends LevelScene {
     this.meterText = this.add
       .text(config.ui.panelX, config.ui.panelY + 48, '', {
         ...TEXT_STYLE,
-        color: '#ffe1a3',
+        color: '#9c4938',
       })
       .setDepth(100);
     this.add
       .text(640, 665, '快速点击整个画面压住颤抖；按住鼠标不会连续降低', {
         ...TEXT_STYLE,
         fontSize: '18px',
-        color: '#b8cbd4',
+        color: '#5d4939',
       })
       .setOrigin(0.5)
       .setDepth(100);

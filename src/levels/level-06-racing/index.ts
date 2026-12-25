@@ -18,9 +18,9 @@ export const metadata: LevelMetadata = {
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#edf6ff',
-  stroke: '#07111f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
 };
 
 interface TrafficCar {
@@ -63,7 +63,7 @@ class RacingLevelScene extends LevelScene {
     this.laneMarks = [];
     this.finished = false;
 
-    this.cameras.main.setBackgroundColor('#07101a');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.add.image(0, 0, ASSET_KEYS.background).setOrigin(0).setDisplaySize(1280, 720).setDepth(-30);
     this.add
       .image(640, 360, ASSET_KEYS.road)
@@ -95,7 +95,7 @@ class RacingLevelScene extends LevelScene {
       .text(640, 665, '↑ / W 加速　　← / A 向左　　→ / D 向右', {
         ...TEXT_STYLE,
         fontSize: '18px',
-        color: '#b8cbd4',
+        color: '#5d4939',
       })
       .setOrigin(0.5)
       .setDepth(100);

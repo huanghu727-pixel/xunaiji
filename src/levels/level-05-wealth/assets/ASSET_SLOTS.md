@@ -1,5 +1,8 @@
 # level-05-wealth 素材交接清单
 
+> 统一视觉基线：参考片尾 CG 的暖色像素风，使用棕色无翼鸟、粗黑描边、米白、砖红、橄榄绿和石灰灰，避免霓虹渐变与圆润玻璃拟态。以下占位和最终素材都按此方向交付。
+
+
 - 关卡 ID：`level-05-wealth`
 - 关卡标题：`成为大款`
 - 逻辑画布：`1280 × 720`
@@ -12,7 +15,7 @@
 
 | 状态 | 槽位 ID | Phaser key | 交付文件名 | 类型与格式 | 尺寸/时长 | 锚点、定位与动画 | 用途、画面内容与限制 | 当前占位 | 优先级 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 待设计 | `bg-main` | `level-05-wealth:bg-main` | `bg-main.png` | 不透明静态图，PNG/WebP | 1280×720 | 左上角铺满 | 左右分栏购物环境背景；不得烘焙商品、角色或数值 UI | 深蓝双栏底色 | 高 |
+| 待设计 | `bg-main` | `level-05-wealth:bg-main` | `bg-main.png` | 不透明静态图，PNG/WebP | 1280×720 | 左上角铺满 | 左右分栏购物环境背景；不得烘焙商品、角色或数值 UI | 米白双栏购物界面与砖红色块 | 高 |
 | 待设计 | `product-card` | `level-05-wealth:product-card` | `product-card.png` | 透明或静态图，PNG/WebP | 250×150 | 中心锚点；四张卡复用，点击区固定 250×150 | 商品卡片底图，商品文字由配置和代码叠加；不使用透明边缘做点击判定 | 深蓝卡片与青色商品轮廓 | 高 |
 | 待设计 | `status-panel` | `level-05-wealth:status-panel` | `status-panel.png` | 透明静态图，PNG/WebP | 390×500 | 中心锚点，位于右栏 | 角色与负债/生命状态面板底图，不包含数值 | 深色圆角面板 | 高 |
 | 待设计 | `icon-debt` | `level-05-wealth:icon-debt` | `icon-debt.png` | 透明静态图，PNG/WebP | 42×42 | 中心锚点，位于负债条上方 | 负债图标，需与生命图标明显区分 | 珊瑚色账单 | 中 |
@@ -21,7 +24,7 @@
 | 待设计 | `meter-fill` | `level-05-wealth:meter-fill` | `meter-fill.png` | 透明静态图，PNG/WebP | 300×16 | 左侧锚点；宽度按真实数值比例缩放，颜色由 tint 区分 | 两根数值条的填充层；不得用视觉长度替代内部判定 | 白色可染色填充条 | 高 |
 | 待设计 | `meter-fill` | `level-05-wealth:meter-fill` | `meter-fill.png` | 透明静态图，PNG/WebP | 300×16 | 左侧锚点；宽度按真实数值比例缩放，颜色由 tint 区分 | 两根数值条的填充层；不得用视觉长度替代内部判定 | 白色可染色填充条 | 高 |
 | 待设计 | `purchase-burst` | `level-05-wealth:purchase-burst` | `purchase-burst.png` | 透明静态图，PNG/WebP | 150×150 | 商品中心，单次放大淡出 | 商品购买点击反馈；不包含文字 | 金色圆环 | 中 |
-| 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG/WebP | 本关显示 80×88 | 中心锚点，位于右栏 | 无翼鸟主角，等待共享素材库统一替换 | 青绿色无翼鸟轮廓 | 高（共享库） |
+| 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG/WebP | 本关显示 80×88 | 中心锚点，位于右栏 | 无翼鸟主角，等待共享素材库统一替换 | 棕色无翼鸟像素轮廓 | 高（共享库） |
 
 ## 代码文本与配置
 

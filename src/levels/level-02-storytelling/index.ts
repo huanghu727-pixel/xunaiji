@@ -15,9 +15,9 @@ export const metadata: LevelMetadata = {
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
-  color: '#edf6ff',
-  stroke: '#07111f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
 };
 
 class StorytellingLevelScene extends LevelScene {
@@ -54,7 +54,7 @@ class StorytellingLevelScene extends LevelScene {
     this.selectionLocked = false;
 
     const config = LEVEL_TWO_CONFIG;
-    this.cameras.main.setBackgroundColor('#101a2c');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.add
       .image(0, 0, ASSET_KEYS.background)
       .setOrigin(0)
@@ -87,7 +87,7 @@ class StorytellingLevelScene extends LevelScene {
       .text(config.ui.panelX, config.ui.panelY + 38, '', {
         ...TEXT_STYLE,
         fontSize: '20px',
-        color: '#ffe1a3',
+        color: '#9c4938',
       })
       .setDepth(100)
       .setScrollFactor(0);
@@ -200,7 +200,7 @@ class StorytellingLevelScene extends LevelScene {
         {
           ...TEXT_STYLE,
           fontSize: '16px',
-          color: '#a8c3d4',
+          color: '#5d4939',
         },
       )
       .setOrigin(0.5);
@@ -219,7 +219,7 @@ class StorytellingLevelScene extends LevelScene {
         .text(position.x - config.options.width / 2 + 42, position.y - 38, option.letter, {
           ...TEXT_STYLE,
           fontSize: '30px',
-          color: '#5eead4',
+          color: '#4f8f7c',
         })
         .setOrigin(0.5);
       const label = this.add
@@ -232,7 +232,7 @@ class StorytellingLevelScene extends LevelScene {
         .text(position.x, position.y + 37, attempted ? '已尝试' : '点击选择', {
           ...TEXT_STYLE,
           fontSize: '15px',
-          color: attempted ? '#c3a8a2' : '#9fc8d4',
+          color: attempted ? '#8a7364' : '#5d4939',
         })
         .setOrigin(0.5);
       const zone = this.add

@@ -1,82 +1,13 @@
 import type Phaser from 'phaser';
+import { PIXEL_PALETTE } from '../../../shared/assets/pixelArt';
 import { ASSET_KEYS } from './assetCatalog';
-
-type TextureDrawer = (graphics: Phaser.GameObjects.Graphics) => void;
-
-function createPlaceholderTexture(
-  scene: Phaser.Scene,
-  key: string,
-  width: number,
-  height: number,
-  draw: TextureDrawer,
-): void {
-  if (scene.textures.exists(key)) {
-    return;
-  }
-  const graphics = scene.add.graphics();
-  draw(graphics);
-  graphics.generateTexture(key, width, height);
-  graphics.destroy();
-}
-
-export function preparePlaceholderAssets(scene: Phaser.Scene): void {
-  createPlaceholderTexture(scene, ASSET_KEYS.ceiling, 1280, 360, (graphics) => {
-    graphics.fillStyle(0x120f1c, 1);
-    graphics.fillRect(0, 0, 1280, 360);
-    graphics.fillStyle(0x221b2f, 0.9);
-    for (let y = 0; y < 360; y += 55) {
-      graphics.fillRect(0, y, 1280, 3);
-    }
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.floor, 1280, 360, (graphics) => {
-    graphics.fillStyle(0x1b1721, 1);
-    graphics.fillRect(0, 0, 1280, 360);
-    graphics.lineStyle(2, 0x4b3a48, 0.45);
-    for (let x = -200; x < 1480; x += 90) {
-      graphics.lineBetween(640, 0, x, 360);
-    }
-    for (let y = 55; y < 360; y += 55) {
-      graphics.lineBetween(0, y, 1280, y);
-    }
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.wallSlice, 8, 720, (graphics) => {
-    graphics.fillStyle(0x44394d, 1);
-    graphics.fillRect(0, 0, 8, 720);
-    graphics.fillStyle(0x6b5968, 0.45);
-    for (let y = 0; y < 720; y += 48) {
-      graphics.fillRect(0, y, 8, 3);
-    }
-    graphics.fillStyle(0x281f2d, 0.55);
-    graphics.fillRect(0, 0, 1, 720);
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.exitWall, 8, 720, (graphics) => {
-    graphics.fillStyle(0x286557, 1);
-    graphics.fillRect(0, 0, 8, 720);
-    graphics.fillStyle(0xbff8e9, 0.75);
-    for (let y = 0; y < 720; y += 60) {
-      graphics.fillRect(0, y, 8, 12);
-    }
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.ghost, 140, 180, (graphics) => {
-    graphics.fillStyle(0xdff8ff, 0.82);
-    graphics.fillCircle(70, 58, 42);
-    graphics.fillRoundedRect(28, 58, 84, 90, 22);
-    graphics.fillTriangle(28, 135, 48, 178, 66, 138);
-    graphics.fillTriangle(66, 138, 86, 178, 112, 135);
-    graphics.fillStyle(0x233047, 1);
-    graphics.fillCircle(55, 55, 7);
-    graphics.fillCircle(85, 55, 7);
-    graphics.fillRoundedRect(52, 82, 36, 10, 5);
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.dangerVignette, 1280, 720, (graphics) => {
-    graphics.lineStyle(70, 0x8e2336, 0.38);
-    graphics.strokeRect(0, 0, 1280, 720);
-    graphics.lineStyle(24, 0xd73d53, 0.28);
-    graphics.strokeRect(18, 18, 1244, 684);
-  });
+type Drawer=(g:Phaser.GameObjects.Graphics)=>void;
+function create(s:Phaser.Scene,k:string,w:number,h:number,d:Drawer):void{if(s.textures.exists(k))return;const g=s.add.graphics();d(g);g.generateTexture(k,w,h);g.destroy();}
+export function preparePlaceholderAssets(s:Phaser.Scene):void{
+ create(s,ASSET_KEYS.ceiling,1280,360,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,1280,360);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(0,0,1280,330);g.fillStyle(PIXEL_PALETTE.inkSoft,1);for(let y=0;y<330;y+=50)g.fillRect(0,y,1280,4);});
+ create(s,ASSET_KEYS.floor,1280,360,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,1280,360);g.fillStyle(PIXEL_PALETTE.grayDark,1);g.fillRect(0,0,1280,350);g.fillStyle(PIXEL_PALETTE.gray,1);for(let y=40;y<360;y+=45)g.fillRect(0,y,1280,3);for(let x=-180;x<1500;x+=90){g.lineStyle(2,PIXEL_PALETTE.gray,0.32);g.lineBetween(640,0,x,360);}});
+ create(s,ASSET_KEYS.wallSlice,8,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,8,720);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(0,0,6,720);g.fillStyle(PIXEL_PALETTE.grayDark,1);for(let y=0;y<720;y+=48)g.fillRect(0,y,6,4);});
+ create(s,ASSET_KEYS.exitWall,8,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,8,720);g.fillStyle(PIXEL_PALETTE.teal,1);g.fillRect(0,0,6,720);g.fillStyle(PIXEL_PALETTE.cream,1);for(let y=0;y<720;y+=60)g.fillRect(0,y,6,12);});
+ create(s,ASSET_KEYS.ghost,140,180,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(28,12,84,100);g.fillRect(18,30,104,70);g.fillRect(34,102,76,48);g.fillTriangle(34,148,38,178,64,148);g.fillTriangle(76,148,100,178,106,148);g.fillStyle(PIXEL_PALETTE.paper,1);g.fillRect(34,18,72,94);g.fillRect(24,36,92,58);g.fillRect(40,102,60,42);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(51,48,12,14);g.fillRect(77,48,12,14);g.fillRect(57,82,28,7);});
+ create(s,ASSET_KEYS.dangerVignette,1280,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,1280,34);g.fillRect(0,686,1280,34);g.fillRect(0,0,34,720);g.fillRect(1246,0,34,720);g.fillStyle(PIXEL_PALETTE.danger,1);g.fillRect(14,14,1252,20);g.fillRect(14,686,1252,20);g.fillRect(14,14,20,692);g.fillRect(1246,14,20,692);});
 }

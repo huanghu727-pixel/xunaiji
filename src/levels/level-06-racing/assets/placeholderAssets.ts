@@ -1,99 +1,14 @@
 import type Phaser from 'phaser';
+import { PIXEL_PALETTE } from '../../../shared/assets/pixelArt';
 import { ASSET_KEYS } from './assetCatalog';
-
-type TextureDrawer = (graphics: Phaser.GameObjects.Graphics) => void;
-
-function createPlaceholderTexture(
-  scene: Phaser.Scene,
-  key: string,
-  width: number,
-  height: number,
-  draw: TextureDrawer,
-): void {
-  if (scene.textures.exists(key)) {
-    return;
-  }
-  const graphics = scene.add.graphics();
-  draw(graphics);
-  graphics.generateTexture(key, width, height);
-  graphics.destroy();
-}
-
-export function preparePlaceholderAssets(scene: Phaser.Scene): void {
-  createPlaceholderTexture(scene, ASSET_KEYS.background, 1280, 720, (graphics) => {
-    graphics.fillStyle(0x07101a, 1);
-    graphics.fillRect(0, 0, 1280, 720);
-    graphics.fillStyle(0x16252e, 1);
-    graphics.fillRect(0, 0, 400, 720);
-    graphics.fillRect(880, 0, 400, 720);
-    graphics.fillStyle(0x243b47, 0.7);
-    for (let y = 0; y < 720; y += 90) {
-      graphics.fillRect(70, y, 260, 4);
-      graphics.fillRect(930, y + 30, 260, 4);
-    }
-    graphics.fillStyle(0xf4c85e, 0.11);
-    graphics.fillCircle(1000, 130, 170);
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.road, 480, 720, (graphics) => {
-    graphics.fillStyle(0x29323a, 1);
-    graphics.fillRect(0, 0, 480, 720);
-    graphics.fillStyle(0x606a71, 0.5);
-    graphics.fillRect(0, 0, 10, 720);
-    graphics.fillRect(470, 0, 10, 720);
-    graphics.fillStyle(0x45515a, 0.65);
-    for (let y = 0; y < 720; y += 120) {
-      graphics.fillRect(30, y, 2, 90);
-      graphics.fillRect(448, y + 30, 2, 90);
-    }
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.laneMark, 8, 76, (graphics) => {
-    graphics.fillStyle(0xf2e7b0, 0.82);
-    graphics.fillRoundedRect(0, 0, 8, 76, 4);
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.playerCar, 76, 132, (graphics) => {
-    graphics.fillStyle(0x061015, 0.35);
-    graphics.fillEllipse(38, 121, 62, 16);
-    graphics.fillStyle(0x44d7c5, 1);
-    graphics.fillRoundedRect(7, 8, 62, 116, 18);
-    graphics.fillStyle(0x1a4a56, 1);
-    graphics.fillRoundedRect(16, 26, 44, 38, 10);
-    graphics.fillStyle(0xaef8ed, 1);
-    graphics.fillRect(27, 72, 22, 34);
-    graphics.fillStyle(0xffe59c, 1);
-    graphics.fillRect(13, 10, 11, 8);
-    graphics.fillRect(52, 10, 11, 8);
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.trafficCar, 68, 118, (graphics) => {
-    graphics.fillStyle(0x050a0f, 0.35);
-    graphics.fillEllipse(34, 109, 54, 13);
-    graphics.fillStyle(0xf06f68, 1);
-    graphics.fillRoundedRect(5, 8, 58, 102, 16);
-    graphics.fillStyle(0x522b35, 1);
-    graphics.fillRoundedRect(14, 25, 40, 32, 8);
-    graphics.fillStyle(0xffc2ad, 1);
-    graphics.fillRect(16, 89, 36, 12);
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.finishLine, 480, 58, (graphics) => {
-    const size = 29;
-    for (let x = 0; x < 480; x += size) {
-      for (let row = 0; row < 2; row += 1) {
-        for (let col = 0; col < 3; col += 1) {
-          graphics.fillStyle((row + col) % 2 === 0 ? 0xf4f4e8 : 0x111922, 1);
-          graphics.fillRect(x + col * 10, row * 29, 10, 29);
-        }
-      }
-    }
-  });
-
-  createPlaceholderTexture(scene, ASSET_KEYS.collisionFlash, 180, 180, (graphics) => {
-    graphics.fillStyle(0xffb36b, 0.22);
-    graphics.fillCircle(90, 90, 78);
-    graphics.lineStyle(6, 0xffb36b, 0.9);
-    graphics.strokeCircle(90, 90, 64);
-  });
+type Drawer=(g:Phaser.GameObjects.Graphics)=>void;
+function create(s:Phaser.Scene,k:string,w:number,h:number,d:Drawer):void{if(s.textures.exists(k))return;const g=s.add.graphics();d(g);g.generateTexture(k,w,h);g.destroy();}
+export function preparePlaceholderAssets(s:Phaser.Scene):void{
+ create(s,ASSET_KEYS.background,1280,720,(g)=>{g.fillStyle(PIXEL_PALETTE.sky,1);g.fillRect(0,0,1280,720);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(0,0,400,720);g.fillRect(880,0,400,720);g.fillStyle(PIXEL_PALETTE.salmon,1);g.fillRect(40,100,260,430);g.fillRect(950,120,240,410);g.fillStyle(PIXEL_PALETTE.paperShade,1);g.fillRect(80,150,180,380);g.fillRect(990,170,170,360);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(35,95,270,8);g.fillRect(945,115,250,8);for(let y=180;y<560;y+=70){g.fillRect(105,y,55,42);g.fillRect(1010,y,52,40);}g.fillStyle(PIXEL_PALETTE.olive,1);g.fillRect(300,380,70,170);g.fillRect(265,330,140,95);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(300,380,14,170);});
+ create(s,ASSET_KEYS.road,480,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,480,720);g.fillStyle(PIXEL_PALETTE.grayDark,1);g.fillRect(8,0,464,720);g.fillStyle(PIXEL_PALETTE.gray,1);g.fillRect(16,0,448,720);g.fillStyle(PIXEL_PALETTE.grayLight,1);for(let y=0;y<720;y+=120){g.fillRect(30,y,3,80);g.fillRect(447,y+40,3,80);}});
+ create(s,ASSET_KEYS.laneMark,8,76,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,8,76);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(2,3,4,70);});
+ create(s,ASSET_KEYS.playerCar,76,132,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(5,5,66,122);g.fillStyle(PIXEL_PALETTE.teal,1);g.fillRect(10,10,56,112);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(20,25,36,38);g.fillStyle(PIXEL_PALETTE.blue,1);g.fillRect(24,29,28,28);g.fillStyle(PIXEL_PALETTE.paper,1);g.fillRect(28,78,20,30);g.fillStyle(PIXEL_PALETTE.amber,1);g.fillRect(14,11,10,7);g.fillRect(52,11,10,7);});
+ create(s,ASSET_KEYS.trafficCar,68,118,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(5,5,58,108);g.fillStyle(PIXEL_PALETTE.salmon,1);g.fillRect(10,10,48,98);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(18,24,32,34);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(22,28,24,24);g.fillStyle(PIXEL_PALETTE.beak,1);g.fillRect(16,88,36,8);});
+ create(s,ASSET_KEYS.finishLine,480,58,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,480,58);for(let x=0;x<480;x+=24){g.fillStyle((x/24)%2===0?PIXEL_PALETTE.white:PIXEL_PALETTE.ink,1);g.fillRect(x,5,20,20);g.fillStyle((x/24)%2===0?PIXEL_PALETTE.ink:PIXEL_PALETTE.white,1);g.fillRect(x,29,20,20);}});
+ create(s,ASSET_KEYS.collisionFlash,180,180,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(35,25,110,130);g.fillStyle(PIXEL_PALETTE.amber,0.82);g.fillRect(45,35,90,110);g.fillStyle(PIXEL_PALETTE.white,1);g.fillRect(75,52,30,70);g.fillRect(57,75,66,24);});
 }

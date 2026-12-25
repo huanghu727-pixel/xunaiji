@@ -1,5 +1,8 @@
 # level-07-haunted-house 素材交接清单
 
+> 统一视觉基线：参考片尾 CG 的暖色像素风，使用棕色无翼鸟、粗黑描边、米白、砖红、橄榄绿和石灰灰，避免霓虹渐变与圆润玻璃拟态。以下占位和最终素材都按此方向交付。
+
+
 - 关卡 ID：`level-07-haunted-house`
 - 关卡标题：`鬼屋探险`
 - 逻辑画布：`1280 × 720`
@@ -12,9 +15,9 @@
 
 | 状态 | 槽位 ID | Phaser key | 交付文件名 | 类型与格式 | 尺寸/时长 | 锚点、定位与动画 | 用途、画面内容与限制 | 当前占位 | 优先级 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 待设计 | `ceiling` | `level-07-haunted-house:ceiling` | `ceiling.png` | 静态图，PNG/WebP | 1280×360 | 左上角铺满上半屏 | 第一视角天花板环境层，不含幽灵和出口 | 深紫天花板纹理 | 高 |
-| 待设计 | `floor` | `level-07-haunted-house:floor` | `floor.png` | 静态图，PNG/WebP | 1280×360 | 左上角铺满下半屏 | 第一视角地板/透视环境层 | 暗色地板透视网格 | 高 |
-| 待设计 | `wall-slice` | `level-07-haunted-house:wall-slice` | `wall-slice.png` | 可纵向拉伸纹理，PNG/WebP | 8×720 | 中心锚点；每列宽度约 8px、高度随射线距离变化 | 普通迷宫墙面的单列纹理。不得依赖图片尺寸计算碰撞 | 暗紫砖墙列 | 高 |
+| 待设计 | `ceiling` | `level-07-haunted-house:ceiling` | `ceiling.png` | 静态图，PNG/WebP | 1280×360 | 左上角铺满上半屏 | 第一视角天花板环境层，不含幽灵和出口 | 棕色砖石天花板像素纹理 | 高 |
+| 待设计 | `floor` | `level-07-haunted-house:floor` | `floor.png` | 静态图，PNG/WebP | 1280×360 | 左上角铺满下半屏 | 第一视角地板/透视环境层 | 灰色地板与黑色透视像素线 | 高 |
+| 待设计 | `wall-slice` | `level-07-haunted-house:wall-slice` | `wall-slice.png` | 可纵向拉伸纹理，PNG/WebP | 8×720 | 中心锚点；每列宽度约 8px、高度随射线距离变化 | 普通迷宫墙面的单列纹理。不得依赖图片尺寸计算碰撞 | 灰棕砖墙像素列 | 高 |
 | 待设计 | `exit-wall` | `level-07-haunted-house:exit-wall` | `exit-wall.png` | 可纵向拉伸纹理，PNG/WebP | 8×720 | 中心锚点；命中出口墙面时替换普通墙列 | 出口墙面的单列高亮纹理，必须一眼识别 | 青绿色发光墙列 | 高 |
 | 待设计 | `ghost` | `level-07-haunted-house:ghost` | `ghost.png` | 透明静态图，PNG/WebP | 140×180 | 中心锚点；按距离投影缩放；碰撞固定半径 0.4 迷宫单位 | 巡逻幽灵立绘。不要依赖透明边缘判定碰撞 | 半透明白色幽灵 | 高 |
 | 待设计 | `danger-vignette` | `level-07-haunted-house:danger-vignette` | `danger-vignette.png` | 透明覆盖层，PNG/WebP | 1280×720 | 左上角铺满；勇气低或撞鬼时透明度上升 | 危险提示边框，不包含文字 | 红色渐隐边框 | 中 |

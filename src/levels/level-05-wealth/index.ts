@@ -21,9 +21,9 @@ export const metadata: LevelMetadata = {
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#edf6ff',
-  stroke: '#07111f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
 };
 
 class WealthLevelScene extends LevelScene {
@@ -58,7 +58,7 @@ class WealthLevelScene extends LevelScene {
     this.elapsedMs = 0;
     this.finished = false;
 
-    this.cameras.main.setBackgroundColor('#0d1422');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.add
       .image(0, 0, ASSET_KEYS.background)
       .setOrigin(0)
@@ -68,7 +68,7 @@ class WealthLevelScene extends LevelScene {
       .text(42, 84, '商品浏览（占位）', {
         ...TEXT_STYLE,
         fontSize: '24px',
-        color: '#5eead4',
+        color: '#4f8f7c',
       })
       .setDepth(20);
     this.add
@@ -156,21 +156,21 @@ class WealthLevelScene extends LevelScene {
       .text(config.ui.panelX + 66, config.ui.debtBarY - 77, '', {
         ...TEXT_STYLE,
         fontSize: '19px',
-        color: '#ffc8bd',
+        color: '#9c4938',
       })
       .setDepth(12);
     this.lifeText = this.add
       .text(config.ui.panelX + 66, config.ui.lifeBarY - 77, '', {
         ...TEXT_STYLE,
         fontSize: '19px',
-        color: '#bff8e9',
+        color: '#4f8f7c',
       })
       .setDepth(12);
     this.timerText = this.add
       .text(980, 575, '', {
         ...TEXT_STYLE,
         fontSize: '24px',
-        color: '#ffe1a3',
+        color: '#9c4938',
       })
       .setOrigin(0.5)
       .setDepth(12);
@@ -178,7 +178,7 @@ class WealthLevelScene extends LevelScene {
       .text(640, 670, '点击商品：负债 +12 · 生命 +12', {
         ...TEXT_STYLE,
         fontSize: '17px',
-        color: '#b8c9d8',
+        color: '#5d4939',
       })
       .setOrigin(0.5)
       .setDepth(20);

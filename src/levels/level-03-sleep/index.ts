@@ -20,9 +20,9 @@ export const metadata: LevelMetadata = {
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#edf6ff',
-  stroke: '#07111f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
 };
 
 class SleepLevelScene extends LevelScene {
@@ -52,7 +52,7 @@ class SleepLevelScene extends LevelScene {
 
     const config = LEVEL_THREE_CONFIG;
     const eye = config.eye;
-    this.cameras.main.setBackgroundColor('#14152b');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.add
       .image(0, 0, ASSET_KEYS.background)
       .setOrigin(0)
@@ -91,14 +91,14 @@ class SleepLevelScene extends LevelScene {
     this.stageText = this.add
       .text(config.ui.panelX, config.ui.panelY + 42, '', {
         ...TEXT_STYLE,
-        color: '#ffe1a3',
+        color: '#9c4938',
       })
       .setDepth(100);
     this.add
       .text(640, 650, '点击画面撑开眼皮；黑眼圈每深一层，闭合速度都会提高', {
         ...TEXT_STYLE,
         fontSize: '18px',
-        color: '#b8c9e8',
+        color: '#5d4939',
       })
       .setOrigin(0.5)
       .setDepth(100);

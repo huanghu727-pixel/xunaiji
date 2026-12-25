@@ -18,9 +18,9 @@ export const metadata: LevelMetadata = {
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#edf6ff',
-  stroke: '#07111f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
 };
 
 class PerformanceLevelScene extends LevelScene {
@@ -47,7 +47,7 @@ class PerformanceLevelScene extends LevelScene {
 
     const config = LEVEL_FOUR_CONFIG;
     const stack = config.stack;
-    this.cameras.main.setBackgroundColor('#0b1421');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.add
       .image(0, 0, ASSET_KEYS.background)
       .setOrigin(0)
@@ -90,14 +90,14 @@ class PerformanceLevelScene extends LevelScene {
     this.heightText = this.add
       .text(config.ui.panelX, config.ui.panelY + 42, '', {
         ...TEXT_STYLE,
-        color: '#ffe1a3',
+        color: '#9c4938',
       })
       .setDepth(100);
     this.add
       .text(970, 680, '每次点击只执行一次\n不支持按住连续操作', {
         ...TEXT_STYLE,
         fontSize: '16px',
-        color: '#a9bdcd',
+        color: '#5d4939',
         align: 'center',
         lineSpacing: 8,
       })

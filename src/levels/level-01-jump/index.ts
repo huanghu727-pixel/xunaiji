@@ -15,9 +15,9 @@ export const metadata: LevelMetadata = {
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#edf6ff',
-  stroke: '#06101f',
-  strokeThickness: 5,
+  color: '#241b15',
+  stroke: '#f5efe1',
+  strokeThickness: 4,
   lineSpacing: 8,
 };
 
@@ -66,7 +66,7 @@ class JumpLevelScene extends LevelScene {
     const lowHeight = config.lowObstacle.heightUnits * unitPx;
     const highHeight = config.highObstacle.heightUnits * unitPx;
 
-    this.cameras.main.setBackgroundColor('#09172a');
+    this.cameras.main.setBackgroundColor('#faf8ef');
     this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
 
     this.add
@@ -282,7 +282,7 @@ class JumpLevelScene extends LevelScene {
     this.gapText = this.add
       .text(config.ui.panelX, config.ui.panelY + 124, '', {
         ...TEXT_STYLE,
-        color: '#ffe1a3',
+        color: '#9c4938',
       })
       .setDepth(100)
       .setScrollFactor(0);
@@ -294,7 +294,7 @@ class JumpLevelScene extends LevelScene {
         {
           ...TEXT_STYLE,
           fontSize: '18px',
-          color: '#b8d4dc',
+          color: '#5d4939',
         },
       )
       .setOrigin(0.5)
