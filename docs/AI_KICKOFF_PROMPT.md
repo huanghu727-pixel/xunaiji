@@ -30,6 +30,13 @@
 
 这是你现在每做一关时主要使用的提示词。在“关卡设计如下”到“实现要求”之间换成你的关卡设计。
 
+如果你已经把这一关的玩法设计写在 `docs/LEVEL_DESIGNS/` 中，就把下面代码块里的“关卡设计如下”整段替换成：
+
+```text
+关卡设计如下：
+请阅读 docs/LEVEL_DESIGNS/level-02-forest.md，严格按该文件实现本关。文件中未写清楚的地方不要擅自定稿，先列出问题；其余保持最小、可替换的占位实现。
+```
+
 ```text
 请为这个浏览器 2D 闯关游戏实现一个新关卡，并让本关所有素材从第一版起就可按槽位替换。先完整阅读 AGENTS.md、PROJECT.md、docs/LEVEL_GUIDE.md、docs/ASSET_HANDOFF_GUIDE.md，以及 src/levels/_template/ 下的素材清单模板。不要把演示关卡 level-01-demo 的代码绘制方式当成正式素材结构。
 

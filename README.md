@@ -38,7 +38,7 @@ npm run dev
 
 ## 开发新关卡
 
-主负责人复制 `src/levels/_template/` 为 `src/levels/level-02-你的主题/`，用 `docs/AI_KICKOFF_PROMPT.md` 的“实现一个新关卡”提示词让 AI 完成玩法、占位素材、稳定槽位映射和 `assets/ASSET_SLOTS.md`。框架会自动发现，不需要改注册表。
+先在 `docs/LEVEL_DESIGNS/` 按 `_TEMPLATE.md` 新建 `level-02-你的主题.md`，把本关设计写清楚；然后主负责人复制 `src/levels/_template/` 为 `src/levels/level-02-你的主题/`，用 `docs/AI_KICKOFF_PROMPT.md` 的“实现一个新关卡”提示词让 AI 阅读设计文件并完成玩法、占位素材、稳定槽位映射和 `assets/ASSET_SLOTS.md`。框架会自动发现，不需要改注册表。
 
 关卡仍需先用代码占位素材跑通玩法；队友只根据 `ASSET_SLOTS.md` 设计正式素材，不修改源码。素材交付到 `art-delivery/<关卡ID>/` 后，主负责人再用“接入队友交付的正式素材”提示词让 AI 替换，替换过程不改关卡玩法、碰撞或胜负条件。
 
@@ -51,6 +51,7 @@ npm run dev
 
 - [AGENTS.md](AGENTS.md)：AI 每次开工必须遵守的简短规则。
 - [PROJECT.md](PROJECT.md)：产品范围、流程、架构、协作约定与完成定义，是项目唯一事实来源。
+- [docs/LEVEL_DESIGNS/](docs/LEVEL_DESIGNS/README.md)：每个关卡的正式玩法设计文件，先在这里写清“这关怎么玩”。
 - [docs/AI_KICKOFF_PROMPT.md](docs/AI_KICKOFF_PROMPT.md)：实现关卡、替换正式素材、改框架、设计素材四类现成提示词。
 
 ## Git 协作

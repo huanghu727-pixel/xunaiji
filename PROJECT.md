@@ -125,7 +125,9 @@ tests/
   unit/                    ProgressStore 与关卡校验
   e2e/game-flow.spec.ts    浏览器完整流程
 scripts/run-e2e.mjs        启动 Vite 预览并运行 Playwright
-docs/                      关卡指南、素材交接规范与 AI 开工提示词
+docs/
+  LEVEL_DESIGNS/           每关一份的正式玩法设计提示词与总目录
+  其他文件                 关卡指南、素材交接规范与通用 AI 开工提示词
 ```
 
 ## 7. 关卡契约与协作边界
