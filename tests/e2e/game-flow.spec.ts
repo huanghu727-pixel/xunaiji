@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const CANVAS_OPTION_POINTS = [
+  { x: 360, y: 345 },
+  { x: 790, y: 345 },
+  { x: 360, y: 515 },
+  { x: 790, y: 515 },
+] as const;
+
 async function enterFirstLevel(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: '开始游戏' }).click();
@@ -38,7 +45,46 @@ async function touchHighObstacle(page: Page): Promise<void> {
   await page.waitForTimeout(650);
 }
 
-test('第一关练习五次会失败，跳过后只推进一次并保存跳过完成状态', async ({ page }) => {
+async function startSecondLevelFromSavedProgress(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'xunaiji.progress.v1',
+      JSON.stringify({
+        version: 1,
+        completed: {
+          'level-01-jump': {
+            bestTimeMs: 4_200,
+            completedAt: '2026-01-01T00:00:00.000Z',
+            completionKind: 'skipped',
+          },
+        },
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '继续游戏 · 第 2 关' }).click();
+  await expect(page.locator('.hud-title')).toHaveText('学讲故事');
+  await expect(page.locator('canvas')).toBeVisible();
+}
+
+async function chooseOptionAndWaitForFailure(
+  page: Page,
+  index: number,
+): Promise<void> {
+  const point = CANVAS_OPTION_POINTS[index];
+  if (!point) {
+    throw new Error(`缺少第 ${index + 1} 个测试选项坐标。`);
+  }
+  await page.locator('canvas').click({ position: point });
+  await expect(
+    page.getByRole('heading', {
+      name: index === 3 ? '四个选项都已尝试' : '这个选项没有通过',
+    }),
+  ).toBeVisible();
+}
+
+test('第一关跳过只推进一次并进入第二关', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -61,16 +107,57 @@ test('第一关练习五次会失败，跳过后只推进一次并保存跳过�
     (button as HTMLElement).click();
   });
 
-  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  await expect(page.locator('.hud-title')).toHaveText('学讲故事');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
     return raw ? JSON.parse(raw) : null;
   });
   expect(Object.keys(saved.completed)).toEqual(['level-01-jump']);
   expect(saved.completed['level-01-jump'].completionKind).toBe('skipped');
+  expect(pageErrors).toEqual([]);
+});
+
+test('第二关故事隐藏后才可作答，尝试四项后只显示跳过并保存进度', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await startSecondLevelFromSavedProgress(page);
+
+  // 故事阶段点击选项区域不应提前作答。
+  await page.locator('canvas').click({ position: CANVAS_OPTION_POINTS[0] });
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('heading', { name: '这个选项没有通过' })).toHaveCount(0);
+
+  // 等待固定的 5 秒故事展示结束，再尝试四个不同选项。
+  await page.waitForTimeout(5_500);
+  await chooseOptionAndWaitForFailure(page, 0);
+  await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+
+  for (let index = 1; index < 4; index += 1) {
+    await page.getByRole('button', { name: '重试' }).click();
+    await expect(page.getByRole('heading', { name: '这个选项没有通过' })).toHaveCount(0);
+    await page.waitForTimeout(300);
+    await chooseOptionAndWaitForFailure(page, index);
+    if (index < 3) {
+      await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+    }
+  }
+
+  await expect(page.getByRole('button', { name: '跳过' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试' })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('xunaiji.progress.v1'))).not.toBeNull();
+
+  await page.getByRole('button', { name: '跳过' }).click();
+  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('xunaiji.progress.v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(saved.completed['level-02-storytelling'].completionKind).toBe('skipped');
 
   await page.getByRole('button', { name: '跳过结尾' }).click();
   await expect(page.getByRole('heading', { name: '通关完成' })).toBeVisible();
-  await expect(page.locator('.ending-stat-value').first()).toHaveText('1');
+  await expect(page.locator('.ending-stat-value').first()).toHaveText('2');
   expect(pageErrors).toEqual([]);
 });

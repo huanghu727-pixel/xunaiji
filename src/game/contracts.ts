@@ -22,6 +22,10 @@ export interface LevelFailureInput {
   /** 失败结算标题；省略时由流程层使用通用文案。 */
   readonly title?: string;
   readonly message: string;
+  /** 本次失败是否允许跳过；省略时采用关卡元数据设置。 */
+  readonly allowSkip?: boolean;
+  /** 本次失败是否显示重试；默认显示。 */
+  readonly allowRetry?: boolean;
 }
 
 export interface LevelRuntime {
@@ -32,8 +36,11 @@ export interface LevelRuntime {
   exit(): void;
 }
 
+export type LevelAttemptMode = 'fresh' | 'retry';
+
 export interface LevelStartData {
   readonly runtime: LevelRuntime;
+  readonly attemptMode: LevelAttemptMode;
 }
 
 export interface LevelDefinition {

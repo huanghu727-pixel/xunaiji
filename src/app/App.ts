@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { GAME_SETTINGS } from '../config/game';
 import { STORY } from '../config/story';
 import type {
+  LevelAttemptMode,
   LevelDefinition,
   LevelFailureInput,
   LevelResultInput,
@@ -10,6 +11,7 @@ import type {
 } from '../game/contracts';
 import { levelSceneKey } from '../game/contracts';
 import { createGame } from '../game/createGame';
+import { resolveFailureActions } from '../game/failurePolicy';
 import type { ProgressStore } from '../services/ProgressStore';
 import { el } from '../ui/dom';
 import { renderHud } from '../ui/Hud';
@@ -42,6 +44,7 @@ export class App {
   private videoStage: VideoStage | null = null;
   private activeLevel: ActiveLevel | null = null;
   private failedSession: number | null = null;
+  private failedCanSkip = false;
   private runningSceneKey: string | null = null;
   private state: ScreenState = 'title';
   private sessionCounter = 0;
@@ -168,7 +171,7 @@ export class App {
     }
   }
 
-  private startLevel(index: number): void {
+  private startLevel(index: number, attemptMode: LevelAttemptMode = 'fresh'): void {
     const definition = this.levels[index];
     if (!definition) {
       throw new Error(`找不到索引为 ${index} 的关卡。`);
@@ -199,6 +202,7 @@ export class App {
     };
     this.activeLevel = active;
     this.failedSession = null;
+    this.failedCanSkip = false;
     this.runningSceneKey = sceneKey;
 
     const runtime: LevelRuntime = {
@@ -233,7 +237,7 @@ export class App {
       },
     });
 
-    const startData: LevelStartData = { runtime };
+    const startData: LevelStartData = { runtime, attemptMode };
     game.scene.start(sceneKey, startData);
   }
 
@@ -246,6 +250,7 @@ export class App {
     // 立刻清空活动会话，避免同一帧内的重复回调再次推进流程。
     this.activeLevel = null;
     this.failedSession = null;
+    this.failedCanSkip = false;
     const elapsedMs = performance.now() - active.startedAt;
     this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'completed');
     this.advanceAfterLevel(active);
@@ -257,14 +262,20 @@ export class App {
       return;
     }
 
+    const actions = resolveFailureActions(
+      active.definition.metadata.skipAfterFailure,
+      failure,
+    );
     this.failedSession = session;
+    this.failedCanSkip = actions.canSkip;
     this.stopRunningScene();
     this.hudRoot.hidden = true;
     this.screenRoot.hidden = false;
     renderLevelFailureScreen(this.screenRoot, {
       title: failure.title ?? '闯关失败',
       message: failure.message,
-      canSkip: active.definition.metadata.skipAfterFailure === true,
+      canSkip: actions.canSkip,
+      canRetry: actions.canRetry,
       onRetry: () => this.handleLevelRetry(session),
       onSkip: () => this.handleLevelSkip(session),
     });
@@ -275,7 +286,7 @@ export class App {
     if (!active || active.session !== session || this.failedSession !== session) {
       return;
     }
-    this.startLevel(active.index);
+    this.startLevel(active.index, 'retry');
   }
 
   private handleLevelSkip(session: number): void {
@@ -284,13 +295,14 @@ export class App {
       !active ||
       active.session !== session ||
       this.failedSession !== session ||
-      active.definition.metadata.skipAfterFailure !== true
+      !this.failedCanSkip
     ) {
       return;
     }
 
     this.activeLevel = null;
     this.failedSession = null;
+    this.failedCanSkip = false;
     const elapsedMs = performance.now() - active.startedAt;
     this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'skipped');
     this.advanceAfterLevel(active);
@@ -354,6 +366,7 @@ export class App {
   private leaveLevel(): void {
     this.activeLevel = null;
     this.failedSession = null;
+    this.failedCanSkip = false;
     this.stopRunningScene();
   }
 

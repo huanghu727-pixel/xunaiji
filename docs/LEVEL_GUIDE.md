@@ -72,7 +72,7 @@ this.completeLevel();
 
 可附带可选分数 `this.completeLevel({ score: 120 })`，但当前流程和存档只使用完成状态与用时，不展示分数。基类会忽略重复完成。
 
-关卡判定失败时调用 `this.failLevel({ title, message })`，流程层会显示原生 DOM 失败结算。只有元数据显式设置 `skipAfterFailure: true` 的关卡才显示“跳过”；跳过资格和“保存为已完成再进入下一关”的顺序由流程层统一处理，关卡不要自行调用下一关。第四关及以后必须保持该字段关闭。
+关卡判定失败时调用 `this.failLevel({ title, message, allowSkip?, allowRetry? })`，流程层会显示原生 DOM 失败结算。元数据显式设置 `skipAfterFailure: true` 是显示“跳过”的总开关；本次失败的 `allowSkip` 可继续限制它，`allowRetry: false` 可隐藏重试。失败后的重试会以 `isRetryAttempt === true` 重新进入，顶部“重新开始”会以普通首次进入重置。跳过资格和“保存为已完成再进入下一关”的顺序由流程层统一处理，关卡不要自行调用下一关。第四关及以后必须保持跳过总开关关闭。
 
 注意：
 

@@ -106,6 +106,7 @@ export interface LevelFailureScreenOptions {
   readonly title: string;
   readonly message: string;
   readonly canSkip: boolean;
+  readonly canRetry: boolean;
   readonly onRetry: () => void;
   readonly onSkip: () => void;
 }
@@ -126,9 +127,9 @@ export function renderLevelFailureScreen(
   );
 
   const actions = el('div', 'level-result-actions');
-  actions.append(
-    button('重试', 'button button--primary', options.onRetry),
-  );
+  if (options.canRetry) {
+    actions.append(button('重试', 'button button--primary', options.onRetry));
+  }
   if (options.canSkip) {
     actions.append(button('跳过', 'button button--secondary', options.onSkip));
   }
