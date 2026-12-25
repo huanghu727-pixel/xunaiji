@@ -15,9 +15,16 @@ export const metadata: LevelMetadata = {
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
-  color: '#241b15',
-  stroke: '#f5efe1',
-  strokeThickness: 2,
+  color: '#35201d',
+  stroke: '#f2dfb5',
+  strokeThickness: 1,
+};
+
+const HUD_TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
+  fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+  color: '#fff0c7',
+  stroke: '#1a1014',
+  strokeThickness: 3,
 };
 
 class StorytellingLevelScene extends LevelScene {
@@ -54,7 +61,7 @@ class StorytellingLevelScene extends LevelScene {
     this.selectionLocked = false;
 
     const config = LEVEL_TWO_CONFIG;
-    this.cameras.main.setBackgroundColor('#faf8ef');
+    this.cameras.main.setBackgroundColor('#151221');
     this.add
       .image(0, 0, ASSET_KEYS.background)
       .setOrigin(0)
@@ -76,18 +83,24 @@ class StorytellingLevelScene extends LevelScene {
 
   private createHud(): void {
     const config = LEVEL_TWO_CONFIG;
+    this.add
+      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
+      .setOrigin(0)
+      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
+      .setDepth(99)
+      .setScrollFactor(0);
     this.scarText = this.add
       .text(config.ui.panelX, config.ui.panelY, '', {
-        ...TEXT_STYLE,
+        ...HUD_TEXT_STYLE,
         fontSize: '20px',
       })
       .setDepth(100)
       .setScrollFactor(0);
     this.progressText = this.add
       .text(config.ui.panelX, config.ui.panelY + 38, '', {
-        ...TEXT_STYLE,
+        ...HUD_TEXT_STYLE,
         fontSize: '20px',
-        color: '#9c4938',
+        color: '#f4bf4f',
       })
       .setDepth(100)
       .setScrollFactor(0);
@@ -198,9 +211,9 @@ class StorytellingLevelScene extends LevelScene {
           ? '重试：已尝试的选项已标记，不会重复累计。'
           : '故事已经隐藏。每一次选择都会失败并增加一道伤痕。',
         {
-          ...TEXT_STYLE,
-          fontSize: '16px',
-          color: '#5d4939',
+          ...HUD_TEXT_STYLE,
+          fontSize: '17px',
+          color: '#ffe7a8',
         },
       )
       .setOrigin(0.5);
@@ -219,7 +232,7 @@ class StorytellingLevelScene extends LevelScene {
         .text(position.x - config.options.width / 2 + 42, position.y - 38, option.letter, {
           ...TEXT_STYLE,
           fontSize: '30px',
-          color: '#4f8f7c',
+          color: '#a94c3b',
         })
         .setOrigin(0.5);
       const label = this.add
@@ -241,7 +254,7 @@ class StorytellingLevelScene extends LevelScene {
         .setInteractive({ useHandCursor: true });
 
       if (attempted) {
-        optionCard.setTint(0x5f7180).setAlpha(0.66);
+        optionCard.setTint(0x62515b).setAlpha(0.68);
         zone.disableInteractive();
       } else {
         zone.on('pointerover', () => optionCard.setTint(0xb8eee4));
@@ -307,7 +320,7 @@ class StorytellingLevelScene extends LevelScene {
       icon.setX(
         scarIconStartX + index * (config.ui.scarIconSize + config.ui.scarIconGap),
       );
-      icon.setAlpha(index < progress.attemptedCount ? 1 : 0.18);
+      icon.setAlpha(index < progress.attemptedCount ? 1 : 0.34);
     });
   }
 }

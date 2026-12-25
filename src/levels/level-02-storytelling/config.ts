@@ -17,7 +17,7 @@ export const LEVEL_TWO_CONFIG = {
   },
   question: {
     cardX: 640,
-    cardY: 135,
+    cardY: 210,
     cardWidth: 900,
     cardHeight: 100,
   },
@@ -25,10 +25,10 @@ export const LEVEL_TWO_CONFIG = {
     width: 380,
     height: 130,
     positions: [
-      { x: 360, y: 345 },
-      { x: 790, y: 345 },
-      { x: 360, y: 515 },
-      { x: 790, y: 515 },
+      { x: 360, y: 375 },
+      { x: 790, y: 375 },
+      { x: 360, y: 535 },
+      { x: 790, y: 535 },
     ],
   },
   damage: {
@@ -36,8 +36,12 @@ export const LEVEL_TWO_CONFIG = {
     failureDelayMs: 450,
   },
   ui: {
-    panelX: 28,
+    panelX: 36,
     panelY: 82,
+    panelImageX: 16,
+    panelImageY: 74,
+    panelWidth: 320,
+    panelHeight: 82,
     scarIconSize: 24,
     scarIconGap: 8,
     scarIconTextGap: 24,

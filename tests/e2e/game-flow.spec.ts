@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const CANVAS_OPTION_POINTS = [
-  { x: 360, y: 345 },
-  { x: 790, y: 345 },
-  { x: 360, y: 515 },
-  { x: 790, y: 515 },
+  { x: 360, y: 375 },
+  { x: 790, y: 375 },
+  { x: 360, y: 535 },
+  { x: 790, y: 535 },
 ] as const;
 
 async function enterFirstLevel(page: Page): Promise<void> {
