@@ -27,3 +27,7 @@ Thumbs.db
 
 # Unedited source footage. Put web-ready intro/outro files in public/media/.
 public/media/raw/
+
+# Incoming art handoff cache. Integrated runtime assets belong inside their level.
+art-delivery/*
+!art-delivery/README.md

@@ -38,9 +38,12 @@ npm run dev
 
 ## 开发新关卡
 
-复制 `src/levels/_template/` 为 `src/levels/level-02-你的主题/`，修改 `index.ts` 里的 `metadata.id`、`order`、`title`，再实现关卡内容。框架会自动发现，不需要改注册表。
+主负责人复制 `src/levels/_template/` 为 `src/levels/level-02-你的主题/`，用 `docs/AI_KICKOFF_PROMPT.md` 的“实现一个新关卡”提示词让 AI 完成玩法、占位素材、稳定槽位映射和 `assets/ASSET_SLOTS.md`。框架会自动发现，不需要改注册表。
 
-完整步骤、生命周期、素材放置和验收清单见 [docs/LEVEL_GUIDE.md](docs/LEVEL_GUIDE.md)。
+关卡仍需先用代码占位素材跑通玩法；队友只根据 `ASSET_SLOTS.md` 设计正式素材，不修改源码。素材交付到 `art-delivery/<关卡ID>/` 后，主负责人再用“接入队友交付的正式素材”提示词让 AI 替换，替换过程不改关卡玩法、碰撞或胜负条件。
+
+- 实现与接入步骤：[docs/LEVEL_GUIDE.md](docs/LEVEL_GUIDE.md)
+- 素材规格、命名与交接：[docs/ASSET_HANDOFF_GUIDE.md](docs/ASSET_HANDOFF_GUIDE.md)
 
 开发模式下可用 `http://127.0.0.1:5173/?level=level-01-demo` 直接进入某一关；只有开发服务器识别该参数。
 
@@ -48,14 +51,14 @@ npm run dev
 
 - [AGENTS.md](AGENTS.md)：AI 每次开工必须遵守的简短规则。
 - [PROJECT.md](PROJECT.md)：产品范围、流程、架构、协作约定与完成定义，是项目唯一事实来源。
-- [docs/AI_KICKOFF_PROMPT.md](docs/AI_KICKOFF_PROMPT.md)：可直接复制给其他 AI 的开工提示词。
+- [docs/AI_KICKOFF_PROMPT.md](docs/AI_KICKOFF_PROMPT.md)：实现关卡、替换正式素材、改框架、设计素材四类现成提示词。
 
 ## Git 协作
 
-主分支保持随时可运行。每个人从最新 `main` 建分支完成自己的任务，验证后再合并。
+主分支保持随时可运行。主负责人和其 AI 从最新 `main` 建分支完成任务，验证后再合并。
 
-- 关卡开发者默认只改自己的 `src/levels/level-xx-*` 文件夹。
-- 公共框架、菜单、视频流程由主负责人或经授权的框架任务修改。
+- 主负责人负责全部关卡玩法与代码；一次关卡任务只改目标 `src/levels/level-xx-*`。
+- 队友只设计并交付素材，不直接修改 `src/`。交付内容先放本机 `art-delivery/<level-id>/` 或通过压缩包/网盘发送；该缓存区不提交 Git，接入后的正式网页文件进入关卡 `assets/final/`。
 - 每次提交前运行 `npm run check`；涉及界面或流程改动时再运行 `npm run test:e2e`。
 - 最终网页版视频可以进仓库；未剪辑原始素材放 `public/media/raw/`，该目录已被忽略。
 
