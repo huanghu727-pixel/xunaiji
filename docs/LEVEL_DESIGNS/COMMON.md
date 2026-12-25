@@ -4,7 +4,7 @@
 
 ## 总体结构
 
-- 游戏共有八关，当前已经写入前四关。
+- 游戏共有八关，当前已经写入全部八关的玩法设计。
 - 第一关至第三关在正常玩法下都无法通关。
 - 第一关至第三关在满足各自条件时提供“跳过”选项。
 - 第四关至第八关不提供跳过选项。
@@ -48,5 +48,9 @@
 - 第二关：`docs/LEVEL_DESIGNS/level-02-storytelling.md`
 - 第三关：`docs/LEVEL_DESIGNS/level-03-sleep.md`
 - 第四关：`docs/LEVEL_DESIGNS/level-04-performance.md`
+- 第五关：`docs/LEVEL_DESIGNS/level-05-wealth.md`
+- 第六关：`docs/LEVEL_DESIGNS/level-06-racing.md`
+- 第七关：`docs/LEVEL_DESIGNS/level-07-haunted-house.md`
+- 第八关：`docs/LEVEL_DESIGNS/level-08-fitness.md`
 
 实现任何一关前，先确认该关“待确认事项”，并遵守项目的可替换素材规范。
