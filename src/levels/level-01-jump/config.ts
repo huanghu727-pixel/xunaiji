@@ -25,7 +25,7 @@ export const LEVEL_ONE_CONFIG = {
     heightUnits: 11,
   },
   goal: {
-    x: 1000,
+    x: 1210,
     displayWidth: 90,
     displayHeight: 160,
     triggerWidth: 72,
