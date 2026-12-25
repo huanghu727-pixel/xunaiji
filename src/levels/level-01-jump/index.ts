@@ -269,7 +269,7 @@ class JumpLevelScene extends LevelScene {
       this.scarIcons.push(
         this.add
           .image(
-            config.ui.panelX + 96 + index * (config.ui.scarIconSize + config.ui.scarIconGap),
+            config.ui.panelX,
             config.ui.panelY + 88,
             ASSET_KEYS.scarIcon,
           )
@@ -325,7 +325,13 @@ class JumpLevelScene extends LevelScene {
         : '已达到练习上限，高障碍仍无法越过',
     );
 
+    const scarIconStartX =
+      this.scarText.x + this.scarText.width + LEVEL_ONE_CONFIG.ui.scarIconTextGap;
     this.scarIcons.forEach((icon, index) => {
+      icon.setX(
+        scarIconStartX +
+          index * (LEVEL_ONE_CONFIG.ui.scarIconSize + LEVEL_ONE_CONFIG.ui.scarIconGap),
+      );
       icon.setAlpha(index < this.scars ? 1 : 0.18);
     });
   }

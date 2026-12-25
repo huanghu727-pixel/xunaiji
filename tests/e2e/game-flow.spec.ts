@@ -30,7 +30,7 @@ async function crossLowObstacle(page: Page): Promise<void> {
 
 async function touchHighObstacle(page: Page): Promise<void> {
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(900);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(300);

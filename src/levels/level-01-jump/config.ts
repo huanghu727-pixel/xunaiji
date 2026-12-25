@@ -20,7 +20,7 @@ export const LEVEL_ONE_CONFIG = {
     heightUnits: 2,
   },
   highObstacle: {
-    x: 640,
+    x: 760,
     width: 96,
     heightUnits: 11,
   },
@@ -47,5 +47,6 @@ export const LEVEL_ONE_CONFIG = {
     panelY: 82,
     scarIconSize: 24,
     scarIconGap: 8,
+    scarIconTextGap: 24,
   },
 } as const;
