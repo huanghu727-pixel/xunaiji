@@ -96,6 +96,39 @@ async function startThirdLevelFromSavedProgress(page: Page): Promise<void> {
   await expect(page.locator('.hud-title')).toHaveText('戒掉久睡');
   await expect(page.locator('canvas')).toBeVisible();
 }
+async function startFourthLevelFromSavedProgress(page: Page): Promise<void> {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'xunaiji.progress.v1',
+      JSON.stringify({
+        version: 1,
+        completed: {
+          'level-01-jump': {
+            bestTimeMs: 4_200,
+            completedAt: '2026-01-01T00:00:00.000Z',
+            completionKind: 'skipped',
+          },
+          'level-02-storytelling': {
+            bestTimeMs: 8_400,
+            completedAt: '2026-01-01T00:00:00.000Z',
+            completionKind: 'skipped',
+          },
+          'level-03-sleep': {
+            bestTimeMs: 32_000,
+            completedAt: '2026-01-01T00:00:00.000Z',
+            completionKind: 'skipped',
+          },
+        },
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '继续游戏 · 第 4 关' }).click();
+  await expect(page.locator('.hud-title')).toHaveText('业绩第一');
+  await expect(page.locator('canvas')).toBeVisible();
+}
 async function chooseOptionAndWaitForFailure(
   page: Page,
   index: number,
@@ -210,11 +243,38 @@ test('第三关未满 30 秒无跳过，坚持超过 30 秒后最终闭眼可跳
   await expect(page.getByRole('button', { name: '跳过' })).toBeVisible();
 
   await page.getByRole('button', { name: '跳过' }).click();
-  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  await expect(page.locator('.hud-title')).toHaveText('业绩第一');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
     return raw ? JSON.parse(raw) : null;
   });
   expect(saved.completed['level-03-sleep'].completionKind).toBe('skipped');
+  expect(pageErrors).toEqual([]);
+});
+test('第四关失败无跳过，维持安全高度三十秒后正常通关', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await startFourthLevelFromSavedProgress(page);
+
+  await page.clock.runFor(15_000);
+  await expect(page.getByRole('heading', { name: '文件高度失控' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '重试' }).click();
+  await page.clock.runFor(500);
+  for (let index = 0; index < 7; index += 1) {
+    await page.clock.runFor(4_000);
+    await page.mouse.click(970, 560);
+  }
+  await page.clock.runFor(2_500);
+
+  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('xunaiji.progress.v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(saved.completed['level-04-performance'].completionKind).toBe('completed');
   expect(pageErrors).toEqual([]);
 });
