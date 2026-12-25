@@ -1,0 +1,30 @@
+export const LEVEL_SIX_CONFIG = {
+  durationMs: 30_000,
+  trackLength: 100,
+  speed: {
+    base: 3,
+    max: 8,
+    accelerationPerSecond: 6,
+    dragPerSecond: 0.8,
+  },
+  road: {
+    left: 400,
+    right: 880,
+    playerY: 565,
+    playerWidth: 76,
+    playerHeight: 132,
+    trafficWidth: 68,
+    trafficHeight: 118,
+    laneXs: [480, 590, 700, 810],
+    trafficSpawnIntervalMs: 1_050,
+    trafficFallBasePxPerSecond: 150,
+    trafficFallSpeedFactor: 20,
+    collisionSpeedPenalty: 2.8,
+    collisionCooldownMs: 500,
+  },
+  finish: {
+    revealAtProgress: 0.65,
+    startY: -120,
+    endY: 620,
+  },
+} as const;
