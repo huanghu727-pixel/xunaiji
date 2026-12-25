@@ -1,16 +1,39 @@
 import type Phaser from 'phaser';
-import { PIXEL_PALETTE } from '../../../shared/assets/pixelArt';
+import { createPixelTexture, PIXEL_COLORS as C } from '../../../shared/assets/pixelArt';
 import { ASSET_KEYS, SHARED_HEAD_ASSET_KEY } from './assetCatalog';
 
-type TextureDrawer=(g:Phaser.GameObjects.Graphics)=>void;
-function create(scene:Phaser.Scene,key:string,w:number,h:number,draw:TextureDrawer):void{if(scene.textures.exists(key))return;const g=scene.add.graphics();draw(g);g.generateTexture(key,w,h);g.destroy();}
+export function preparePlaceholderAssets(scene: Phaser.Scene): void {
+  createPixelTexture(scene, ASSET_KEYS.background, 160, 90, (g) => {
+    g.fillStyle = C.sky; g.fillRect(0, 0, 160, 90); g.fillStyle = C.cream; g.fillRect(0, 54, 160, 36);
+    g.fillStyle = C.paperShade; g.fillRect(8, 14, 35, 40); g.fillStyle = C.salmon; g.fillRect(125, 18, 25, 36); g.fillStyle = C.olive; g.fillRect(108, 54, 17, 22); g.fillRect(103, 48, 28, 10);
+    g.fillStyle = C.ink; g.fillRect(8, 13, 35, 2); g.fillRect(125, 17, 25, 2); g.fillRect(0, 53, 160, 2); for (let y = 22; y < 50; y += 9) { g.fillRect(13, y, 5, 6); g.fillRect(130, y + 2, 5, 6); }
+  });
 
-export function preparePlaceholderAssets(scene:Phaser.Scene):void{
- create(scene,ASSET_KEYS.background,1280,720,(g)=>{g.fillStyle(PIXEL_PALETTE.sky,1);g.fillRect(0,0,1280,720);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(0,430,1280,290);g.fillStyle(PIXEL_PALETTE.paperShade,1);g.fillRect(80,90,280,260);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(72,82,296,8);g.fillRect(72,82,8,270);g.fillStyle(PIXEL_PALETTE.salmon,1);g.fillRect(920,110,230,260);g.fillStyle(PIXEL_PALETTE.olive,1);g.fillRect(880,430,90,150);g.fillRect(840,380,170,100);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,425,1280,6);});
- create(scene,SHARED_HEAD_ASSET_KEY,640,480,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(120,20,400,16);g.fillRect(70,36,500,36);g.fillRect(40,72,560,300);g.fillRect(85,372,470,72);g.fillStyle(PIXEL_PALETTE.brown,1);g.fillRect(130,34,380,14);g.fillRect(82,52,476,30);g.fillRect(52,86,536,272);g.fillRect(98,358,444,72);g.fillStyle(PIXEL_PALETTE.brownLight,1);g.fillRect(105,95,210,80);g.fillRect(85,190,120,120);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(500,120,70,230);g.fillRect(430,325,100,45);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(485,175,42,16);g.fillRect(510,175,70,36);g.fillStyle(PIXEL_PALETTE.beak,1);g.fillRect(515,177,70,32);g.fillStyle(PIXEL_PALETTE.beakShade,1);g.fillRect(540,202,45,7);});
- create(scene,ASSET_KEYS.eyeOpen,240,150,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(5,5,230,140);g.fillStyle(PIXEL_PALETTE.white,1);g.fillRect(12,12,216,126);g.fillStyle(PIXEL_PALETTE.brown,1);g.fillRect(82,35,76,80);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(104,50,32,50);g.fillStyle(PIXEL_PALETTE.white,1);g.fillRect(116,42,12,12);});
- create(scene,ASSET_KEYS.upperLid,260,175,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,260,175);g.fillStyle(PIXEL_PALETTE.brown,1);g.fillRect(5,5,250,165);g.fillStyle(PIXEL_PALETTE.brownLight,1);g.fillRect(18,20,224,26);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(8,148,244,20);});
- create(scene,ASSET_KEYS.lowerLid,260,86,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,260,86);g.fillStyle(PIXEL_PALETTE.brown,1);g.fillRect(5,5,250,76);g.fillStyle(PIXEL_PALETTE.brownLight,1);g.fillRect(18,10,224,18);});
- create(scene,ASSET_KEYS.darkCircle,300,180,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(20,28,260,124);g.fillRect(48,12,204,156);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(28,36,244,108);g.fillRect(58,22,184,136);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(112,58,76,64);});
- create(scene,ASSET_KEYS.clickBurst,180,180,(g)=>{g.lineStyle(8,PIXEL_PALETTE.ink,1);g.strokeRect(44,44,92,92);g.lineStyle(5,PIXEL_PALETTE.amber,1);g.strokeRect(50,50,80,80);g.fillStyle(PIXEL_PALETTE.amber,1);g.fillRect(85,5,10,30);g.fillRect(85,145,10,30);g.fillRect(5,85,30,10);g.fillRect(145,85,30,10);});
+  createPixelTexture(scene, SHARED_HEAD_ASSET_KEY, 160, 120, (g) => {
+    g.fillStyle = C.ink; g.fillRect(30, 5, 100, 5); g.fillRect(18, 10, 124, 9); g.fillRect(10, 19, 140, 75); g.fillRect(22, 94, 116, 18); g.fillRect(32, 108, 96, 8);
+    g.fillStyle = C.brown; g.fillRect(35, 9, 90, 6); g.fillRect(22, 15, 116, 10); g.fillRect(15, 25, 130, 64); g.fillRect(27, 88, 106, 19); g.fillRect(37, 105, 86, 6);
+    g.fillStyle = C.brownLight; g.fillRect(27, 26, 52, 20); g.fillRect(22, 48, 31, 31); g.fillStyle = C.brownDark; g.fillRect(126, 30, 15, 61); g.fillRect(113, 84, 31, 15);
+    g.fillStyle = C.ink; g.fillRect(124, 42, 10, 4); g.fillRect(131, 46, 20, 7); g.fillStyle = C.beak; g.fillRect(132, 46, 19, 7); g.fillRect(124, 50, 17, 4); g.fillStyle = C.beakShade; g.fillRect(136, 52, 13, 2);
+    g.fillStyle = C.ink; g.fillRect(120, 30, 8, 10); g.fillStyle = C.brownDark; g.fillRect(122, 32, 4, 5);
+  });
+
+  createPixelTexture(scene, ASSET_KEYS.darkCircle, 75, 45, (g) => {
+    g.fillStyle = C.ink; g.fillRect(8, 6, 59, 33); g.fillRect(13, 3, 49, 39); g.fillStyle = C.brownDark; g.fillRect(10, 8, 55, 29); g.fillRect(15, 5, 45, 35); g.fillStyle = C.paper; g.fillRect(27, 14, 21, 16);
+  });
+
+  createPixelTexture(scene, ASSET_KEYS.eyeOpen, 60, 38, (g) => {
+    g.fillStyle = C.ink; g.fillRect(2, 2, 56, 34); g.fillStyle = C.white; g.fillRect(4, 4, 52, 30); g.fillStyle = C.beakShade; g.fillRect(22, 8, 16, 22); g.fillStyle = C.ink; g.fillRect(27, 12, 8, 14); g.fillStyle = C.white; g.fillRect(30, 9, 3, 3);
+  });
+
+  createPixelTexture(scene, ASSET_KEYS.upperLid, 65, 44, (g) => {
+    g.fillStyle = C.ink; g.fillRect(0, 0, 65, 44); g.fillStyle = C.brown; g.fillRect(2, 2, 61, 40); g.fillStyle = C.brownLight; g.fillRect(5, 5, 55, 6); g.fillStyle = C.brownDark; g.fillRect(2, 38, 61, 4);
+  });
+
+  createPixelTexture(scene, ASSET_KEYS.lowerLid, 65, 22, (g) => {
+    g.fillStyle = C.ink; g.fillRect(0, 0, 65, 22); g.fillStyle = C.brown; g.fillRect(2, 2, 61, 18); g.fillStyle = C.brownLight; g.fillRect(6, 4, 53, 4);
+  });
+
+  createPixelTexture(scene, ASSET_KEYS.clickBurst, 45, 45, (g) => {
+    g.strokeStyle=C.ink; g.lineWidth=2; g.strokeRect(10, 10, 25, 25); g.strokeStyle=C.amber; g.lineWidth=1; g.strokeRect(12, 12, 21, 21); g.fillStyle = C.amber; g.fillRect(21, 0, 3, 8); g.fillRect(21, 37, 3, 8); g.fillRect(0, 21, 8, 3); g.fillRect(37, 21, 8, 3);
+  });
 }

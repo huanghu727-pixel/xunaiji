@@ -1,4 +1,5 @@
 import { GAME_SETTINGS } from '../config/game';
+import { resolvePublicAssetUrl } from '../config/story';
 import { button, el } from './dom';
 import { formatDuration } from './format';
 
@@ -15,6 +16,9 @@ export function renderTitleScreen(
 ): void {
   const screen = el('section', 'screen title-screen');
   screen.dataset.screen = 'title';
+  screen.style.backgroundImage = `linear-gradient(90deg, rgba(251, 248, 236, 0.98) 0%, rgba(251, 248, 236, 0.92) 42%, rgba(251, 248, 236, 0.08) 68%), url("${resolvePublicAssetUrl('pixel-title.svg')}")`;
+  screen.style.backgroundSize = '100% 100%, cover';
+  screen.style.backgroundPosition = 'center';
 
   const halo = el('div', 'title-halo');
   halo.setAttribute('aria-hidden', 'true');

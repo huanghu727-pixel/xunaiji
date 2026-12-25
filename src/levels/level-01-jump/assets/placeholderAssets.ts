@@ -1,72 +1,49 @@
 import type Phaser from 'phaser';
-import { drawPixelBird, PIXEL_PALETTE } from '../../../shared/assets/pixelArt';
+import { createPixelTexture, drawPixelBird, PIXEL_COLORS as C } from '../../../shared/assets/pixelArt';
 import { ASSET_KEYS, SHARED_PLAYER_ASSET_KEY } from './assetCatalog';
 
-type TextureDrawer = (graphics: Phaser.GameObjects.Graphics) => void;
-
-function createPlaceholderTexture(
-  scene: Phaser.Scene,
-  key: string,
-  width: number,
-  height: number,
-  draw: TextureDrawer,
-): void {
-  if (scene.textures.exists(key)) return;
-  const graphics = scene.add.graphics();
-  draw(graphics);
-  graphics.generateTexture(key, width, height);
-  graphics.destroy();
-}
-
 export function preparePlaceholderAssets(scene: Phaser.Scene): void {
-  createPlaceholderTexture(scene, ASSET_KEYS.background, 1280, 720, (g) => {
-    g.fillStyle(PIXEL_PALETTE.sky, 1); g.fillRect(0, 0, 1280, 720);
-    g.fillStyle(PIXEL_PALETTE.cream, 1); g.fillRect(70, 90, 250, 360); g.fillRect(350, 150, 220, 300); g.fillRect(820, 90, 300, 360);
-    g.fillStyle(PIXEL_PALETTE.salmon, 1); g.fillRect(40, 180, 210, 270); g.fillRect(760, 150, 180, 300);
-    g.fillStyle(PIXEL_PALETTE.ink, 1); g.fillRect(38, 178, 214, 6); g.fillRect(68, 88, 254, 6); g.fillRect(348, 148, 224, 6); g.fillRect(758, 148, 184, 6); g.fillRect(818, 88, 304, 6);
-    for (let y = 220; y < 430; y += 70) for (let x = 80; x < 610; x += 85) { g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(x,y,34,44); g.fillStyle(PIXEL_PALETTE.sky,1); g.fillRect(x+5,y+5,24,34); }
-    for (let y = 210; y < 420; y += 62) for (let x = 840; x < 1090; x += 70) { g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(x,y,30,38); g.fillStyle(PIXEL_PALETTE.cream,1); g.fillRect(x+5,y+5,20,28); }
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(270,350,18,110); g.fillRect(330,330,18,130);
-    g.fillStyle(PIXEL_PALETTE.olive,1); g.fillRect(235,285,90,85); g.fillRect(305,250,82,115); g.fillRect(255,235,55,60);
-    g.fillStyle(PIXEL_PALETTE.green,1); g.fillRect(250,300,55,50); g.fillRect(318,270,50,75);
-    g.fillStyle(PIXEL_PALETTE.grayLight,1); g.fillRect(0,450,1280,90);
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(0,446,1280,6); g.fillRect(0,536,1280,5);
-    g.fillStyle(PIXEL_PALETTE.paperShade,1); for(let x=0;x<1280;x+=110) g.fillRect(x,470,3,62);
+  createPixelTexture(scene, ASSET_KEYS.background, 160, 90, (g) => {
+    g.fillStyle = C.sky; g.fillRect(0, 0, 160, 90);
+    g.fillStyle = C.paper; g.fillRect(8, 8, 18, 3); g.fillRect(11, 5, 11, 3); g.fillRect(116, 14, 24, 3); g.fillRect(122, 11, 12, 3);
+    g.fillStyle = C.cream; g.fillRect(4, 32, 32, 34); g.fillRect(48, 24, 34, 42); g.fillRect(119, 28, 28, 38);
+    g.fillStyle = C.salmon; g.fillRect(2, 38, 19, 28); g.fillRect(101, 35, 18, 31); g.fillRect(143, 42, 14, 24);
+    g.fillStyle = C.ink; g.fillRect(4, 32, 32, 2); g.fillRect(48, 24, 34, 2); g.fillRect(119, 28, 28, 2); g.fillRect(2, 38, 2, 28); g.fillRect(101, 35, 2, 31);
+    g.fillStyle = C.paperShade; g.fillRect(8, 41, 24, 3); g.fillRect(53, 33, 24, 3); g.fillRect(124, 37, 18, 3);
+    for (let y = 48; y < 64; y += 8) for (let x = 7; x < 32; x += 7) { g.fillStyle = C.ink; g.fillRect(x, y, 4, 5); g.fillStyle = C.sky; g.fillRect(x + 1, y + 1, 2, 3); }
+    for (let y = 37; y < 62; y += 8) for (let x = 53; x < 80; x += 7) { g.fillStyle = C.ink; g.fillRect(x, y, 4, 5); g.fillStyle = C.sky; g.fillRect(x + 1, y + 1, 2, 3); }
+    for (let y = 44; y < 63; y += 8) for (let x = 124; x < 144; x += 7) { g.fillStyle = C.ink; g.fillRect(x, y, 4, 5); g.fillStyle = C.paper; g.fillRect(x + 1, y + 1, 2, 3); }
+    g.fillStyle = C.brownDark; g.fillRect(44, 56, 3, 14); g.fillRect(65, 53, 3, 17);
+    g.fillStyle = C.olive; g.fillRect(38, 45, 16, 14); g.fillRect(42, 40, 11, 9); g.fillRect(59, 43, 17, 15); g.fillRect(65, 37, 10, 10);
+    g.fillStyle = C.green; g.fillRect(40, 47, 7, 7); g.fillRect(63, 45, 8, 7);
+    g.fillStyle = C.grayLight; g.fillRect(0, 66, 160, 12); g.fillStyle = C.ink; g.fillRect(0, 65, 160, 2); g.fillRect(0, 78, 160, 2);
   });
 
-  createPlaceholderTexture(scene, ASSET_KEYS.ground, 1280, 100, (g) => {
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(0,0,1280,100);
-    g.fillStyle(PIXEL_PALETTE.gray,1); g.fillRect(0,6,1280,94);
-    g.fillStyle(PIXEL_PALETTE.grayLight,1); g.fillRect(0,6,1280,10);
-    g.fillStyle(PIXEL_PALETTE.grayDark,1); for(let x=0;x<1280;x+=96) g.fillRect(x,20,4,80);
+  createPixelTexture(scene, ASSET_KEYS.ground, 160, 13, (g) => {
+    g.fillStyle = C.ink; g.fillRect(0, 0, 160, 13); g.fillStyle = C.grayLight; g.fillRect(0, 1, 160, 11); g.fillStyle = C.paper; g.fillRect(0, 1, 160, 2);
+    g.fillStyle = C.gray; for (let x = 0; x < 160; x += 20) g.fillRect(x, 4, 1, 8);
   });
 
-  createPlaceholderTexture(scene, ASSET_KEYS.lowObstacle, 80, 72, (g) => {
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(0,0,80,72);
-    g.fillStyle(PIXEL_PALETTE.salmon,1); g.fillRect(6,6,68,60);
-    g.fillStyle(PIXEL_PALETTE.cream,1); g.fillRect(12,16,56,7); g.fillRect(12,38,56,7);
+  createPixelTexture(scene, ASSET_KEYS.lowObstacle, 20, 18, (g) => {
+    g.fillStyle = C.ink; g.fillRect(0, 0, 20, 18); g.fillStyle = C.salmon; g.fillRect(1, 1, 18, 16);
+    g.fillStyle = C.cream; g.fillRect(3, 4, 14, 2); g.fillRect(3, 10, 14, 2); g.fillStyle = C.salmonDark; g.fillRect(15, 2, 3, 14);
   });
 
-  createPlaceholderTexture(scene, ASSET_KEYS.highObstacle, 96, 396, (g) => {
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(0,0,96,396);
-    g.fillStyle(PIXEL_PALETTE.gray,1); g.fillRect(6,6,84,384);
-    g.fillStyle(PIXEL_PALETTE.grayLight,1); g.fillRect(10,10,76,12);
-    g.fillStyle(PIXEL_PALETTE.grayDark,1); for(let y=34;y<370;y+=48){ g.fillRect(10,y,76,4); g.fillRect(y%96<48?40:60,y,4,38); }
+  createPixelTexture(scene, ASSET_KEYS.highObstacle, 24, 99, (g) => {
+    g.fillStyle = C.ink; g.fillRect(0, 0, 24, 99); g.fillStyle = C.gray; g.fillRect(1, 1, 22, 97);
+    g.fillStyle = C.grayLight; g.fillRect(2, 2, 20, 3); g.fillStyle = C.grayDark;
+    for (let y = 9; y < 96; y += 12) { g.fillRect(2, y, 20, 1); g.fillRect((y / 12) % 2 === 0 ? 8 : 15, y, 1, 11); }
   });
 
-  createPlaceholderTexture(scene, ASSET_KEYS.goalFlag, 90, 160, (g) => {
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(14,10,10,145);
-    g.fillStyle(PIXEL_PALETTE.white,1); g.fillRect(18,14,4,138);
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(24,18,58,38); g.fillStyle(PIXEL_PALETTE.salmon,1); g.fillRect(29,23,48,28);
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(4,150,38,8);
+  createPixelTexture(scene, ASSET_KEYS.goalFlag, 23, 40, (g) => {
+    g.fillStyle = C.ink; g.fillRect(4, 2, 3, 36); g.fillStyle = C.white; g.fillRect(5, 3, 1, 34);
+    g.fillStyle = C.ink; g.fillRect(7, 4, 15, 10); g.fillStyle = C.salmon; g.fillRect(8, 5, 13, 8); g.fillStyle = C.salmonDark; g.fillRect(8, 11, 13, 2);
+    g.fillStyle = C.ink; g.fillRect(1, 37, 10, 3);
   });
 
-  createPlaceholderTexture(scene, ASSET_KEYS.scarIcon, 24, 24, (g) => {
-    g.fillStyle(PIXEL_PALETTE.ink,1); g.fillRect(3,3,18,18);
-    g.lineStyle(4,PIXEL_PALETTE.danger,1); g.lineBetween(6,6,18,18); g.lineBetween(18,6,6,18);
+  createPixelTexture(scene, ASSET_KEYS.scarIcon, 6, 6, (g) => {
+    g.fillStyle = C.ink; g.fillRect(0, 0, 6, 6); g.fillStyle = C.danger; g.fillRect(1, 1, 1, 1); g.fillRect(2, 2, 2, 2); g.fillRect(4, 1, 1, 1); g.fillRect(1, 4, 1, 1); g.fillRect(4, 4, 1, 1);
   });
 
-  if (!scene.textures.exists(SHARED_PLAYER_ASSET_KEY)) {
-    createPlaceholderTexture(scene, SHARED_PLAYER_ASSET_KEY, 80, 88, (g) => drawPixelBird(g,80,88));
-  }
+  createPixelTexture(scene, SHARED_PLAYER_ASSET_KEY, 20, 22, (g) => drawPixelBird(g));
 }

@@ -1,14 +1,18 @@
 import type Phaser from 'phaser';
-import { PIXEL_PALETTE } from '../../../shared/assets/pixelArt';
+import { createPixelTexture, PIXEL_COLORS as C } from '../../../shared/assets/pixelArt';
 import { ASSET_KEYS } from './assetCatalog';
-type Drawer=(g:Phaser.GameObjects.Graphics)=>void;
-function create(s:Phaser.Scene,k:string,w:number,h:number,d:Drawer):void{if(s.textures.exists(k))return;const g=s.add.graphics();d(g);g.generateTexture(k,w,h);g.destroy();}
-export function preparePlaceholderAssets(s:Phaser.Scene):void{
- create(s,ASSET_KEYS.background,1280,720,(g)=>{g.fillStyle(PIXEL_PALETTE.sky,1);g.fillRect(0,0,1280,720);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(0,0,400,720);g.fillRect(880,0,400,720);g.fillStyle(PIXEL_PALETTE.salmon,1);g.fillRect(40,100,260,430);g.fillRect(950,120,240,410);g.fillStyle(PIXEL_PALETTE.paperShade,1);g.fillRect(80,150,180,380);g.fillRect(990,170,170,360);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(35,95,270,8);g.fillRect(945,115,250,8);for(let y=180;y<560;y+=70){g.fillRect(105,y,55,42);g.fillRect(1010,y,52,40);}g.fillStyle(PIXEL_PALETTE.olive,1);g.fillRect(300,380,70,170);g.fillRect(265,330,140,95);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(300,380,14,170);});
- create(s,ASSET_KEYS.road,480,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,480,720);g.fillStyle(PIXEL_PALETTE.grayDark,1);g.fillRect(8,0,464,720);g.fillStyle(PIXEL_PALETTE.gray,1);g.fillRect(16,0,448,720);g.fillStyle(PIXEL_PALETTE.grayLight,1);for(let y=0;y<720;y+=120){g.fillRect(30,y,3,80);g.fillRect(447,y+40,3,80);}});
- create(s,ASSET_KEYS.laneMark,8,76,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,8,76);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(2,3,4,70);});
- create(s,ASSET_KEYS.playerCar,76,132,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(5,5,66,122);g.fillStyle(PIXEL_PALETTE.teal,1);g.fillRect(10,10,56,112);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(20,25,36,38);g.fillStyle(PIXEL_PALETTE.blue,1);g.fillRect(24,29,28,28);g.fillStyle(PIXEL_PALETTE.paper,1);g.fillRect(28,78,20,30);g.fillStyle(PIXEL_PALETTE.amber,1);g.fillRect(14,11,10,7);g.fillRect(52,11,10,7);});
- create(s,ASSET_KEYS.trafficCar,68,118,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(5,5,58,108);g.fillStyle(PIXEL_PALETTE.salmon,1);g.fillRect(10,10,48,98);g.fillStyle(PIXEL_PALETTE.cream,1);g.fillRect(18,24,32,34);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(22,28,24,24);g.fillStyle(PIXEL_PALETTE.beak,1);g.fillRect(16,88,36,8);});
- create(s,ASSET_KEYS.finishLine,480,58,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,480,58);for(let x=0;x<480;x+=24){g.fillStyle((x/24)%2===0?PIXEL_PALETTE.white:PIXEL_PALETTE.ink,1);g.fillRect(x,5,20,20);g.fillStyle((x/24)%2===0?PIXEL_PALETTE.ink:PIXEL_PALETTE.white,1);g.fillRect(x,29,20,20);}});
- create(s,ASSET_KEYS.collisionFlash,180,180,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(35,25,110,130);g.fillStyle(PIXEL_PALETTE.amber,0.82);g.fillRect(45,35,90,110);g.fillStyle(PIXEL_PALETTE.white,1);g.fillRect(75,52,30,70);g.fillRect(57,75,66,24);});
+
+export function preparePlaceholderAssets(scene: Phaser.Scene): void {
+  createPixelTexture(scene, ASSET_KEYS.background, 160, 90, (g) => {
+    g.fillStyle = C.sky; g.fillRect(0, 0, 160, 90); g.fillStyle = C.cream; g.fillRect(0, 0, 50, 90); g.fillRect(110, 0, 50, 90);
+    g.fillStyle = C.salmon; g.fillRect(4, 14, 32, 56); g.fillRect(120, 17, 30, 53); g.fillStyle = C.paperShade; g.fillRect(9, 20, 22, 50); g.fillRect(125, 23, 20, 47);
+    g.fillStyle = C.ink; g.fillRect(4, 13, 32, 1); g.fillRect(120, 16, 30, 1); for (let y = 26; y < 64; y += 10) { g.fillRect(13, y, 6, 5); g.fillRect(129, y, 6, 5); }
+    g.fillStyle = C.olive; g.fillRect(38, 45, 10, 21); g.fillRect(34, 39, 18, 12); g.fillStyle = C.brownDark; g.fillRect(42, 58, 2, 8);
+  });
+  createPixelTexture(scene, ASSET_KEYS.road, 120, 180, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 120, 180); g.fillStyle = C.grayDark; g.fillRect(2, 0, 116, 180); g.fillStyle = C.gray; g.fillRect(4, 0, 112, 180); g.fillStyle = C.grayLight; for (let y = 0; y < 180; y += 30) { g.fillRect(8, y, 1, 20); g.fillRect(111, y + 10, 1, 20); } });
+  createPixelTexture(scene, ASSET_KEYS.laneMark, 2, 19, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 2, 19); g.fillStyle = C.cream; g.fillRect(0, 1, 1, 17); });
+  createPixelTexture(scene, ASSET_KEYS.playerCar, 19, 33, (g) => { g.fillStyle = C.ink; g.fillRect(1, 1, 17, 31); g.fillStyle = C.teal; g.fillRect(3, 3, 13, 27); g.fillStyle = C.cream; g.fillRect(5, 6, 9, 9); g.fillStyle = C.blue; g.fillRect(6, 7, 7, 7); g.fillStyle = C.amber; g.fillRect(3, 2, 3, 2); g.fillRect(13, 2, 3, 2); });
+  createPixelTexture(scene, ASSET_KEYS.trafficCar, 17, 30, (g) => { g.fillStyle = C.ink; g.fillRect(1, 1, 15, 28); g.fillStyle = C.salmon; g.fillRect(3, 3, 11, 24); g.fillStyle = C.cream; g.fillRect(5, 6, 7, 8); g.fillStyle = C.brownDark; g.fillRect(6, 7, 5, 6); });
+  createPixelTexture(scene, ASSET_KEYS.finishLine, 120, 15, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 120, 15); for (let x = 0; x < 120; x += 6) { g.fillStyle = (x / 6) % 2 === 0 ? C.white : C.ink; g.fillRect(x, 2, 5, 5); g.fillStyle = (x / 6) % 2 === 0 ? C.ink : C.white; g.fillRect(x, 8, 5, 5); } });
+  createPixelTexture(scene, ASSET_KEYS.collisionFlash, 45, 45, (g) => { g.fillStyle = C.ink; g.fillRect(8, 6, 29, 32); g.fillStyle = C.amber; g.fillRect(11, 9, 23, 26); g.fillStyle = C.white; g.fillRect(19, 13, 7, 18); g.fillRect(14, 19, 17, 6); });
 }

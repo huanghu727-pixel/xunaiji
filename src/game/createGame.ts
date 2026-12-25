@@ -10,6 +10,7 @@ export function createGame(levels: readonly LevelDefinition[]): Phaser.Game {
     height: GAME_SETTINGS.height,
     backgroundColor: GAME_SETTINGS.backgroundColor,
     banner: false,
+    pixelArt: true,
     // 第一版只按桌面键鼠设计；触屏按钮接入前不要把这里误当成已支持手机操作。
     input: {
       keyboard: true,
@@ -30,7 +31,7 @@ export function createGame(levels: readonly LevelDefinition[]): Phaser.Game {
       height: GAME_SETTINGS.height,
     },
     render: {
-      antialias: true,
+      antialias: false,
       roundPixels: true,
     },
   });

@@ -1,13 +1,12 @@
 import type Phaser from 'phaser';
-import { PIXEL_PALETTE } from '../../../shared/assets/pixelArt';
+import { createPixelTexture, PIXEL_COLORS as C } from '../../../shared/assets/pixelArt';
 import { ASSET_KEYS } from './assetCatalog';
-type Drawer=(g:Phaser.GameObjects.Graphics)=>void;
-function create(s:Phaser.Scene,k:string,w:number,h:number,d:Drawer):void{if(s.textures.exists(k))return;const g=s.add.graphics();d(g);g.generateTexture(k,w,h);g.destroy();}
-export function preparePlaceholderAssets(s:Phaser.Scene):void{
- create(s,ASSET_KEYS.ceiling,1280,360,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,1280,360);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(0,0,1280,330);g.fillStyle(PIXEL_PALETTE.inkSoft,1);for(let y=0;y<330;y+=50)g.fillRect(0,y,1280,4);});
- create(s,ASSET_KEYS.floor,1280,360,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,1280,360);g.fillStyle(PIXEL_PALETTE.grayDark,1);g.fillRect(0,0,1280,350);g.fillStyle(PIXEL_PALETTE.gray,1);for(let y=40;y<360;y+=45)g.fillRect(0,y,1280,3);for(let x=-180;x<1500;x+=90){g.lineStyle(2,PIXEL_PALETTE.gray,0.32);g.lineBetween(640,0,x,360);}});
- create(s,ASSET_KEYS.wallSlice,8,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,8,720);g.fillStyle(PIXEL_PALETTE.brownDark,1);g.fillRect(0,0,6,720);g.fillStyle(PIXEL_PALETTE.grayDark,1);for(let y=0;y<720;y+=48)g.fillRect(0,y,6,4);});
- create(s,ASSET_KEYS.exitWall,8,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,8,720);g.fillStyle(PIXEL_PALETTE.teal,1);g.fillRect(0,0,6,720);g.fillStyle(PIXEL_PALETTE.cream,1);for(let y=0;y<720;y+=60)g.fillRect(0,y,6,12);});
- create(s,ASSET_KEYS.ghost,140,180,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(28,12,84,100);g.fillRect(18,30,104,70);g.fillRect(34,102,76,48);g.fillTriangle(34,148,38,178,64,148);g.fillTriangle(76,148,100,178,106,148);g.fillStyle(PIXEL_PALETTE.paper,1);g.fillRect(34,18,72,94);g.fillRect(24,36,92,58);g.fillRect(40,102,60,42);g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(51,48,12,14);g.fillRect(77,48,12,14);g.fillRect(57,82,28,7);});
- create(s,ASSET_KEYS.dangerVignette,1280,720,(g)=>{g.fillStyle(PIXEL_PALETTE.ink,1);g.fillRect(0,0,1280,34);g.fillRect(0,686,1280,34);g.fillRect(0,0,34,720);g.fillRect(1246,0,34,720);g.fillStyle(PIXEL_PALETTE.danger,1);g.fillRect(14,14,1252,20);g.fillRect(14,686,1252,20);g.fillRect(14,14,20,692);g.fillRect(1246,14,20,692);});
+
+export function preparePlaceholderAssets(scene: Phaser.Scene): void {
+  createPixelTexture(scene, ASSET_KEYS.ceiling, 160, 45, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 160, 45); g.fillStyle = C.brownDark; g.fillRect(0, 0, 160, 42); g.fillStyle = C.inkSoft; for (let y = 4; y < 42; y += 7) g.fillRect(0, y, 160, 1); });
+  createPixelTexture(scene, ASSET_KEYS.floor, 160, 45, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 160, 45); g.fillStyle = C.grayDark; g.fillRect(0, 0, 160, 43); g.fillStyle = C.gray; for (let y = 5; y < 44; y += 6) g.fillRect(0, y, 160, 1); for (let x = -30; x < 190; x += 12) { g.beginPath(); g.moveTo(80, 0); g.lineTo(x, 45); g.strokeStyle = C.gray; g.lineWidth = 1; g.stroke(); } });
+  createPixelTexture(scene, ASSET_KEYS.wallSlice, 2, 180, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 2, 180); g.fillStyle = C.brownDark; g.fillRect(0, 0, 1, 180); g.fillStyle = C.grayDark; for (let y = 0; y < 180; y += 12) g.fillRect(0, y, 1, 1); });
+  createPixelTexture(scene, ASSET_KEYS.exitWall, 2, 180, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 2, 180); g.fillStyle = C.teal; g.fillRect(0, 0, 1, 180); g.fillStyle = C.cream; for (let y = 0; y < 180; y += 12) g.fillRect(0, y, 1, 3); });
+  createPixelTexture(scene, ASSET_KEYS.ghost, 35, 45, (g) => { g.fillStyle = C.ink; g.fillRect(7, 3, 21, 25); g.fillRect(4, 8, 27, 18); g.fillRect(8, 26, 19, 12); g.fillRect(8, 38, 5, 7); g.fillRect(17, 38, 4, 7); g.fillRect(24, 38, 5, 7); g.fillStyle = C.paper; g.fillRect(9, 5, 17, 23); g.fillRect(6, 10, 23, 14); g.fillRect(10, 26, 15, 10); g.fillStyle = C.ink; g.fillRect(12, 12, 3, 4); g.fillRect(20, 12, 3, 4); g.fillRect(14, 21, 8, 2); });
+  createPixelTexture(scene, ASSET_KEYS.dangerVignette, 80, 45, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 80, 2); g.fillRect(0, 43, 80, 2); g.fillRect(0, 0, 2, 45); g.fillRect(78, 0, 2, 45); g.fillStyle = C.danger; g.fillRect(1, 1, 78, 1); g.fillRect(1, 43, 78, 1); g.fillRect(1, 1, 1, 43); g.fillRect(78, 1, 1, 43); });
 }

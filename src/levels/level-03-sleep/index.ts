@@ -22,7 +22,7 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontSize: '20px',
   color: '#241b15',
   stroke: '#f5efe1',
-  strokeThickness: 4,
+  strokeThickness: 2,
 };
 
 class SleepLevelScene extends LevelScene {

@@ -8,7 +8,7 @@ export const LEVEL_FOUR_CONFIG = {
     safeMax: 0.75,
     bottomY: 620,
     visualHeightPx: 480,
-    sheetCount: 60,
+    sheetCount: 30,
     stackX: 500,
     stackWidth: 380,
   },

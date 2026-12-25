@@ -17,7 +17,7 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   color: '#241b15',
   stroke: '#f5efe1',
-  strokeThickness: 4,
+  strokeThickness: 2,
 };
 
 class StorytellingLevelScene extends LevelScene {

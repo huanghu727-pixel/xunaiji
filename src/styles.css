@@ -92,6 +92,8 @@ button:focus-visible {
 
 .game-root canvas {
   display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .screen-root,
@@ -1307,4 +1309,19 @@ button:focus-visible {
 
 .title-halo::before {
   display: none;
+}
+
+/* Final title illustration pass */
+.title-screen::before,
+.title-screen::after,
+.title-halo {
+  display: none;
+}
+
+.title-copy {
+  width: min(56rem, 56%);
+}
+
+.title-actions {
+  margin-top: 2rem;
 }
