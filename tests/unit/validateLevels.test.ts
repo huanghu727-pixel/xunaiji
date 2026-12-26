@@ -14,6 +14,7 @@ function candidate(
     title: string;
     order: number;
     sceneClass: unknown;
+    skipAfterFailure: boolean;
   }> = {},
 ): LevelCandidate {
   const definition = {
@@ -21,6 +22,9 @@ function candidate(
       id: overrides.id ?? folder,
       title: overrides.title ?? '测试关卡',
       order: overrides.order ?? 1,
+      ...(overrides.skipAfterFailure === undefined
+        ? {}
+        : { skipAfterFailure: overrides.skipAfterFailure }),
     },
     sceneClass: overrides.sceneClass ?? FakeScene,
   } as unknown as LevelDefinition;
@@ -55,6 +59,16 @@ describe('validateLevelDefinitions', () => {
         candidate('level-02-forest', { order: 1 }),
       ]),
     ).toThrow(/order 1 已被 level-01-start 使用/);
+  });
+
+  it('保留失败后可跳过的元数据，未声明时保持关闭', () => {
+    const result = validateLevelDefinitions([
+      candidate('level-01-start', { skipAfterFailure: true }),
+      candidate('level-02-next', { order: 2 }),
+    ]);
+
+    expect(result[0]?.metadata.skipAfterFailure).toBe(true);
+    expect(result[1]?.metadata.skipAfterFailure).toBeUndefined();
   });
 
   it('缺少场景类时拒绝启动', () => {

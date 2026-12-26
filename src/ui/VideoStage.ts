@@ -1,10 +1,11 @@
 import {
   resolvePublicAssetUrl,
   type StoryCue,
+  type StoryCueKey,
 } from '../config/story';
 import { button, el } from './dom';
 
-export type VideoStageKind = 'intro' | 'outro';
+export type VideoStageKind = StoryCueKey;
 export type VideoFinishedReason = 'ended' | 'skipped' | 'unavailable';
 
 export class VideoStage {
@@ -21,9 +22,11 @@ export class VideoStage {
   private settled = false;
   private destroyed = false;
   private action: 'play' | 'continue' = 'play';
+  private readonly mutedByDefault: boolean;
+  private mutedByUser = false;
 
   public constructor(
-    private readonly kind: VideoStageKind,
+    kind: VideoStageKind,
     private readonly cue: StoryCue,
     private readonly onFinished: (reason: VideoFinishedReason) => void,
   ) {
@@ -31,18 +34,20 @@ export class VideoStage {
     this.element.dataset.screen = kind;
     this.element.setAttribute('aria-label', `${cue.label}：${cue.title}`);
 
-    const topbar = el('header', 'video-topbar');
-    const label = el('span', 'video-label', cue.label);
+    const topbar = el('header', 'video-topbar video-topbar--skip-only');
     const skip = button(cue.skipLabel, 'button button--ghost video-skip', () => {
       this.finish('skipped');
     });
-    topbar.append(label, skip);
+    topbar.append(skip);
 
     const frame = el('div', 'video-frame');
     this.video = document.createElement('video');
     this.video.className = 'story-video';
     this.video.preload = 'auto';
     this.video.playsInline = true;
+    this.mutedByDefault = kind === 'intro';
+    this.video.muted = this.mutedByDefault;
+    this.video.defaultMuted = this.video.muted;
     this.video.setAttribute('aria-label', `${cue.label}动画：${cue.title}`);
     this.video.addEventListener('playing', this.handlePlaying);
     this.video.addEventListener('ended', this.handleEnded);
@@ -64,7 +69,6 @@ export class VideoStage {
       el('span', 'video-loader-dot'),
       el('span', 'video-loader-dot'),
       el('span', 'video-loader-dot'),
-      el('span', 'video-loader-text', `正在载入${cue.label}…`),
     );
 
     this.message = el('div', 'video-message');
@@ -80,15 +84,14 @@ export class VideoStage {
     });
     this.message.append(this.messageTitle, this.messageText, this.messageAction);
     this.cover.append(this.loader, this.message);
-    frame.append(this.video, this.cover, this.loaderCaption());
+    frame.append(this.video, this.cover);
+    this.element.append(topbar, frame);
+  }
 
-    const caption = el('footer', 'video-caption');
-    caption.append(
-      el('span', 'video-caption-kicker', cue.label),
-      el('strong', 'video-caption-title', cue.title),
-    );
-
-    this.element.append(topbar, frame, caption);
+  /** 跟随全局声音开关；启动片头本身没有音轨，始终静音。 */
+  public setMuted(muted: boolean): void {
+    this.mutedByUser = muted;
+    this.video.muted = this.mutedByDefault || this.mutedByUser;
   }
 
   public start(): void {
@@ -212,9 +215,5 @@ export class VideoStage {
     this.onFinished(reason);
   }
 
-  private loaderCaption(): HTMLElement {
-    const caption = el('div', 'video-frame-note');
-    caption.textContent = this.kind === 'intro' ? '故事，即将开始' : '旅途，即将落幕';
-    return caption;
-  }
+
 }

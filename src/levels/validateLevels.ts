@@ -29,12 +29,18 @@ function readMetadata(definition: unknown): LevelMetadata | null {
   if (raw.summary !== undefined && typeof raw.summary !== 'string') {
     return null;
   }
+  if (raw.skipAfterFailure !== undefined && typeof raw.skipAfterFailure !== 'boolean') {
+    return null;
+  }
 
   return {
     id: raw.id,
     title: raw.title,
     order: raw.order,
     ...(raw.summary === undefined ? {} : { summary: raw.summary }),
+    ...(raw.skipAfterFailure === undefined
+      ? {}
+      : { skipAfterFailure: raw.skipAfterFailure }),
   };
 }
 
@@ -61,7 +67,7 @@ export function validateLevelDefinitions(
     }
     if (!metadata) {
       errors.push(
-        `${candidate.folder}: metadata 必须包含字符串 id/title 和数字 order，summary 可选。`,
+        `${candidate.folder}: metadata 必须包含字符串 id/title 和数字 order，summary 和 skipAfterFailure 可选。`,
       );
       continue;
     }

@@ -9,6 +9,8 @@ export interface LevelMetadata {
   /** 越小越靠前；每个关卡必须使用不同数字。 */
   readonly order: number;
   readonly summary?: string;
+  /** 失败结算中是否允许玩家跳过本关；默认关闭。 */
+  readonly skipAfterFailure?: boolean;
 }
 
 export interface LevelResultInput {
@@ -16,14 +18,29 @@ export interface LevelResultInput {
   readonly score?: number;
 }
 
+export interface LevelFailureInput {
+  /** 失败结算标题；省略时由流程层使用通用文案。 */
+  readonly title?: string;
+  readonly message: string;
+  /** 本次失败是否允许跳过；省略时采用关卡元数据设置。 */
+  readonly allowSkip?: boolean;
+  /** 本次失败是否显示重试；默认显示。 */
+  readonly allowRetry?: boolean;
+}
+
 export interface LevelRuntime {
   readonly levelId: string;
   complete(result?: LevelResultInput): void;
+  fail(failure: LevelFailureInput): void;
+  skip(): void;
   exit(): void;
 }
 
+export type LevelAttemptMode = 'fresh' | 'retry';
+
 export interface LevelStartData {
   readonly runtime: LevelRuntime;
+  readonly attemptMode: LevelAttemptMode;
 }
 
 export interface LevelDefinition {

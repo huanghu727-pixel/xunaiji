@@ -70,7 +70,9 @@ class ForestLevelScene extends LevelScene {
 this.completeLevel();
 ```
 
-可附带可选分数 `this.completeLevel({ score: 120 })`，但当前流程和存档只使用完成状态与用时，不展示分数。基类会忽略重复完成。
+可附带可选分数 `this.completeLevel({ score: 120 })`，但当前流程和存档只使用完成状态与用时，不展示分数。基类会忽略重复完成；前七关完成后流程层显示公共“本关完成”页，由玩家点击“下一关”，第八关通关后会直接自动播放专属结局。
+
+关卡判定失败时调用 `this.failLevel({ title, message, allowSkip?, allowRetry? })`，流程层会显示原生 DOM 失败结算。元数据显式设置 `skipAfterFailure: true` 是显示“跳过”的总开关；本次失败的 `allowSkip` 可继续限制它，`allowRetry: false` 可隐藏重试。失败后的重试会以 `isRetryAttempt === true` 重新进入，顶部“重新开始”会以普通首次进入重置。跳过资格和“保存为已完成再进入下一关”的顺序由流程层统一处理，关卡不要自行调用下一关。第四关及以后必须保持跳过总开关关闭。
 
 注意：
 
@@ -89,7 +91,8 @@ src/levels/level-02-forest/
   assets/
     ASSET_SLOTS.md                 队员看的交付清单
     assetCatalog.ts                槽位 ID、Phaser key、当前加载入口
-    placeholderAssets.ts           占位纹理/静音封装
+    placeholderAssets.ts           占位纹理
+    soundSlots.ts                  可听槽位 ID、占位合成与正式音频映射
     final/                         接入后的正式素材
 ```
 
@@ -109,6 +112,8 @@ export const ASSET_KEYS = {
 
 玩法代码只引用 `ASSET_KEYS.player` 这类标识，不要把 `'player'`、`'hero.png'`、`'forest-bg'` 等字符串散落在多个函数中。占位阶段和最终素材阶段必须使用同一个 key。
 
+可听槽位同理放在 `assets/soundSlots.ts`：导出 `SOUND_SLOTS`（以关卡 ID 为前缀的稳定 ID）和 `LEVEL_SOUNDS`（每个槽位的类型、音量、占位合成与可选的正式文件 `fileUrl`）。玩法只用 `sound.play(SOUND_SLOTS.jump)`、`sound.startLoop(SOUND_SLOTS.bgm)`、`sound.setLoop(...)`、`sound.stopLoop(...)` 触发，不接触文件名或合成细节。循环音乐与环境音在 `teardownLevel()` 中停止；流程层离开关卡时也会统一兜底停止。
+
 ### 4.2 占位与正式素材隔离
 
 占位阶段在 `placeholderAssets.ts` 中生成可辨认的纹理，例如 `scene.make.graphics(...).generateTexture(key, width, height)`；把 `prepareLevelAssets(scene)` 或 `loadLevelAssets(scene)` 作为 `preloadLevel()` 中的统一入口。
@@ -117,7 +122,7 @@ export const ASSET_KEYS = {
 
 - 在 `final/` 放入网页优化后的文件；
 - 在素材模块中 `import` 文件并用同一个 key 注册；
-- 音频用一个封装函数处理 key、是否循环及缺失时静默；
+- 音频在 `soundSlots.ts` 对应条目补 `fileUrl`；引擎优先播放文件，缺失或加载失败时回退到占位合成；
 - 不改关卡坐标、物理重力、碰撞体、触发区、输入、胜负条件和流程。
 
 如果新素材必须改变布局或机制，接入 AI 应停止并报告影响，得到主负责人同意后再改玩法。
@@ -167,7 +172,8 @@ http://127.0.0.1:5173/?level=level-02-forest
 - 目标能达成，通关后只推进一关；
 - 重新开始后计时器、输入监听和对象不会叠加；
 - 从标题、片头或继续游戏进入也正常；
-- 最后一关完成会进入片尾/结尾区域；
+- 进入每一关前会先播放对应的 `level-01-intro.mp4` 至 `level-08-intro.mp4`；第四关和第六关会先播放阶段引入，再播放关卡开场；
+- 最后一关完成会先进入第八关专属结局，再进入正式结尾 CG；
 - 每个占位都能在 `ASSET_SLOTS.md` 找到对应槽位。
 
 ## 6. 接入队友交付的正式素材
@@ -177,10 +183,10 @@ http://127.0.0.1:5173/?level=level-02-forest
 接入时使用 `docs/AI_KICKOFF_PROMPT.md` 的素材接入提示词，按以下顺序：
 
 1. 读清单与 `DELIVERY.md`，核对文件是否存在、格式/尺寸/帧数/音频时长是否符合。
-2. 对符合的素材，把最终网页文件放入该关卡 `assets/final/`，在素材模块里映射到原 key。
+2. 对符合的素材，把最终网页文件放入该关卡 `assets/final/`，在素材模块里映射到原 key；音频在 `assets/soundSlots.ts` 对应条目补 `fileUrl`。
 3. 缺失或规格不符的继续用占位并在报告/清单注明，不勉强拉伸或替换。
 4. 不修改玩法逻辑；若画面需要改变碰撞/坐标，先向主负责人报告。
-5. 在浏览器打开目标关卡，对照替换前后检查层级、透明边缘、文字可读性、反馈与循环；运行 `npm run check`，并按改动范围运行 `npm run test:e2e`。
+5. 在浏览器打开目标关卡，对照替换前后检查层级、透明边缘、文字可读性、音效触发与循环；运行 `npm run check`，并按改动范围运行 `npm run test:e2e`。
 6. 更新清单中的状态和最终文件名。
 
 ## 7. 边界与冲突
@@ -188,12 +194,14 @@ http://127.0.0.1:5173/?level=level-02-forest
 实现某一关时只改目标 `src/levels/level-xx-*`。以下情况先停下来和主负责人确认：
 
 - 需要修改 `LevelScene` 增加新生命周期、返回值或计时暂停；
-- 需要流程层提供暂停/设置、关卡内结算、收集统计或音频总线；
+- 需要流程层提供暂停/设置、关卡内结算或收集统计；
 - 需要改变画布尺寸、全局缩放、全局物理设置或页面样式；
 - 需要接入影响玩法布局的新素材；
 - 发现另一关已经占用同一 `order` 或出现校验错误。
 
 若多个关卡确实需要共用能力，由主负责人把它放进 `src/game/` 或 `src/shared/`，补测试和文档，再由各关使用；不要让一个关卡直接 import 另一个关卡的内部文件。
+
+全局声音总线已由框架提供（`src/shared/audio/soundEngine.ts`），关卡直接使用即可。若需要总线没有的能力（例如分音量、混响、音频可视化），先和主负责人确认。
 
 ## 8. 检查清单
 
@@ -203,6 +211,7 @@ http://127.0.0.1:5173/?level=level-02-forest
 - [ ] `assets/ASSET_SLOTS.md`、稳定 key、占位实现与正式素材入口齐全；
 - [ ] 玩法逻辑不散落原始素材字符串，不依赖占位图的自然像素尺寸；
 - [ ] 所有可见/可听元素在清单中，清单中的用途与画面一致；
+- [ ] 声音槽位登记在 `assets/soundSlots.ts` 并与清单一致；循环音乐与环境音在离开关卡时停止。
 - [ ] 浏览器实际通关，重新开始、失败/重试和退出行为正确；
 - [ ] 只修改了目标关卡目录，`npm run check` 通过，并按范围运行 `npm run test:e2e`。
 
@@ -211,5 +220,6 @@ http://127.0.0.1:5173/?level=level-02-forest
 - [ ] 只用符合规格的交付文件，缺失项仍保留占位并记录；
 - [ ] 玩法操作、碰撞、坐标、胜负条件未因换素材改变；
 - [ ] 真实浏览器画面无拉伸、错位、层级/透明问题或不可读文字；
+- [ ] 真实浏览器中音效触发时机正确、循环素材首尾无缝、缺失音频不影响玩法；
 - [ ] `ASSET_SLOTS.md` 状态已更新，最终文件位于 `assets/final/`；
 - [ ] `npm run check` 通过，并按范围运行 `npm run test:e2e` 与目标关卡实际试玩。

@@ -1,6 +1,13 @@
 import { GAME_SETTINGS } from '../config/game';
+import { resolvePublicAssetUrl } from '../config/story';
 import { button, el } from './dom';
-import { formatDuration } from './format';
+import { formatDuration, splitGameTitle } from './format';
+
+function applyJourneyBackdrop(screen: HTMLElement): void {
+  screen.style.backgroundImage = `linear-gradient(90deg, rgba(251, 248, 236, 0.99) 0%, rgba(251, 248, 236, 0.96) 34%, rgba(251, 248, 236, 0.44) 54%, rgba(251, 248, 236, 0) 76%), url("${resolvePublicAssetUrl('pixel-title.png')}")`;
+  screen.style.backgroundSize = '100% 100%, cover';
+  screen.style.backgroundPosition = 'center';
+}
 
 export interface TitleScreenOptions {
   readonly canStart: boolean;
@@ -15,13 +22,23 @@ export function renderTitleScreen(
 ): void {
   const screen = el('section', 'screen title-screen');
   screen.dataset.screen = 'title';
+  applyJourneyBackdrop(screen);
 
   const halo = el('div', 'title-halo');
   halo.setAttribute('aria-hidden', 'true');
   const copy = el('div', 'title-copy');
+  const title = el('h1', 'game-title');
+  const titleLines = splitGameTitle(GAME_SETTINGS.name);
+  if (titleLines.length > 1) {
+    titleLines.forEach((line) => {
+      title.append(el('span', 'game-title-line', line));
+    });
+  } else {
+    title.textContent = titleLines[0] ?? GAME_SETTINGS.name;
+  }
   copy.append(
     el('p', 'eyebrow', 'A TWO-DIMENSIONAL JOURNEY'),
-    el('h1', 'game-title', GAME_SETTINGS.name),
+    title,
     el('p', 'game-tagline', GAME_SETTINGS.tagline),
   );
 
@@ -52,10 +69,11 @@ export function renderTitleScreen(
     el('span', 'title-footer-line'),
   );
 
-  screen.append(halo, copy, actions, footer);
+  const menu = el('div', 'title-menu');
+  menu.append(copy, actions);
+  screen.append(halo, menu, footer);
   container.replaceChildren(screen);
 }
-
 export interface EndingScreenOptions {
   readonly levelCount: number;
   readonly totalBestTimeMs: number;
@@ -69,6 +87,7 @@ export function renderEndingScreen(
 ): void {
   const screen = el('section', 'screen ending-screen');
   screen.dataset.screen = 'ending';
+  applyJourneyBackdrop(screen);
 
   const glow = el('div', 'ending-glow');
   glow.setAttribute('aria-hidden', 'true');
@@ -99,6 +118,92 @@ export function renderEndingScreen(
   );
   content.append(stats, actions);
   screen.append(glow, content);
+  container.replaceChildren(screen);
+}
+
+export interface LevelFailureScreenOptions {
+  readonly title: string;
+  readonly message: string;
+  readonly canSkip: boolean;
+  readonly canRetry: boolean;
+  readonly onRetry: () => void;
+  readonly onSkip: () => void;
+}
+
+export function renderLevelFailureScreen(
+  container: HTMLElement,
+  options: LevelFailureScreenOptions,
+): void {
+  const screen = el('section', 'screen level-result-screen');
+  screen.dataset.screen = 'level-failure';
+
+  const card = el('div', 'level-result-card');
+  const copy = el('div', 'level-result-copy');
+  copy.append(
+    el('p', 'eyebrow', 'PRACTICE RESULT'),
+    el('h2', 'level-result-title', options.title),
+    el('p', 'level-result-message', options.message),
+  );
+
+  const actions = el('div', 'level-result-actions');
+  if (options.canRetry) {
+    actions.append(button('重试', 'button button--primary', options.onRetry));
+  }
+  if (options.canSkip) {
+    actions.append(button('跳过', 'button button--secondary', options.onSkip));
+  }
+
+  card.append(copy, actions);
+  screen.append(card);
+  container.replaceChildren(screen);
+}
+
+export interface LevelCompleteScreenOptions {
+  readonly levelNumber: number;
+  readonly totalLevels: number;
+  readonly levelTitle: string;
+  readonly elapsedTimeMs: number;
+  readonly bestTimeMs: number;
+  readonly nextLabel: string;
+  readonly onNext: () => void;
+}
+
+export function renderLevelCompleteScreen(
+  container: HTMLElement,
+  options: LevelCompleteScreenOptions,
+): void {
+  const screen = el('section', 'screen level-result-screen level-complete-screen');
+  screen.dataset.screen = 'level-complete';
+
+  const card = el('div', 'level-result-card level-complete-card');
+  const copy = el('div', 'level-result-copy');
+  copy.append(
+    el('p', 'eyebrow', 'LEVEL COMPLETE'),
+    el('h2', 'level-result-title', '本关完成'),
+    el(
+      'p',
+      'level-result-message',
+      `第 ${options.levelNumber} / ${options.totalLevels} 关 · ${options.levelTitle}`,
+    ),
+  );
+
+  const stats = el('div', 'level-complete-stats');
+  const current = el('div', 'level-complete-stat');
+  current.append(
+    el('span', 'level-complete-stat-value', formatDuration(options.elapsedTimeMs)),
+    el('span', 'level-complete-stat-label', '本次用时'),
+  );
+  const best = el('div', 'level-complete-stat');
+  best.append(
+    el('span', 'level-complete-stat-value', formatDuration(options.bestTimeMs)),
+    el('span', 'level-complete-stat-label', '最佳用时'),
+  );
+  stats.append(current, best);
+
+  const actions = el('div', 'level-result-actions');
+  actions.append(button(options.nextLabel, 'button button--primary', options.onNext));
+  card.append(copy, stats, actions);
+  screen.append(card);
   container.replaceChildren(screen);
 }
 
