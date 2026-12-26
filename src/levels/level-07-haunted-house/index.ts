@@ -1,4 +1,5 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
+import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
 import {
   ASSET_KEYS,
@@ -59,7 +60,7 @@ class HauntedHouseLevelScene extends LevelScene {
   private keyW!: Phaser.Input.Keyboard.Key;
   private courageText!: Phaser.GameObjects.Text;
   private directionText!: Phaser.GameObjects.Text;
-  private warningText!: Phaser.GameObjects.Text;
+  private guide!: LevelGuide;
   private dangerVignette!: Phaser.GameObjects.Image;
   private lastGhostHitAt = Number.NEGATIVE_INFINITY;
   private finished = false;
@@ -134,22 +135,7 @@ class HauntedHouseLevelScene extends LevelScene {
         color: '#ffe1a3',
       })
       .setDepth(100);
-    this.add
-      .text(640, 690, '鼠标：按住并左右拖动转向　　W / ↑ 前进', {
-        ...TEXT_STYLE,
-        fontSize: '16px',
-        color: '#ffe1a3',
-      })
-      .setOrigin(0.5)
-      .setDepth(100);
-    this.warningText = this.add
-      .text(640, 650, '幽灵靠近时请立刻转向；抵达发光的出口墙面即可离开', {
-        ...TEXT_STYLE,
-        fontSize: '17px',
-        color: '#c4adcf',
-      })
-      .setOrigin(0.5)
-      .setDepth(100);
+    this.guide = new LevelGuide(this);
 
     const keyboard = this.input.keyboard;
     if (!keyboard) {
@@ -385,13 +371,7 @@ class HauntedHouseLevelScene extends LevelScene {
       99,
       ...this.ghostPositions.map((ghost) => getDistance(this.player, ghost)),
     );
-    if (closestGhost < 1.8) {
-      this.warningText.setText('幽灵就在附近！');
-      this.warningText.setColor('#ff9b8c');
-    } else {
-      this.warningText.setText('幽灵靠近时请立刻转向；抵达发光的出口墙面即可离开');
-      this.warningText.setColor('#c4adcf');
-    }
+    this.guide.setText(this.getGuideText(closestGhost));
     this.refreshDangerVignette();
   }
 
@@ -406,6 +386,18 @@ class HauntedHouseLevelScene extends LevelScene {
     if (normalized < (Math.PI * 3) / 4) return '南';
     if (normalized < (Math.PI * 5) / 4) return '西';
     return '北';
+  }
+  private getGuideText(closestGhost: number): string {
+    if (closestGhost < 1.8) {
+      return '幽灵就在附近 · 立即转向躲避';
+    }
+    if (this.courage <= 35) {
+      return '勇气偏低 · 尽快前往发光出口';
+    }
+    if (this.elapsedMs < 3_500) {
+      return '按住鼠标左右拖动转向 · 按 W / ↑ 前进';
+    }
+    return '幽灵靠近会扣除勇气 · 观察方向寻找发光出口';
   }
 }
 

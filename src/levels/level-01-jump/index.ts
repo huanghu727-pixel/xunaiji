@@ -2,7 +2,12 @@ import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_ONE_CONFIG } from './config';
-import { advanceJumpPractice, getJumpLevelFailureAction } from './mechanics';
+import {
+  advanceJumpPractice,
+  getJumpLevelFailureAction,
+  getJumpGuideStep,
+  type JumpGuideStep,
+} from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-01-jump',
@@ -31,8 +36,11 @@ class JumpLevelScene extends LevelScene {
   private heightText!: Phaser.GameObjects.Text;
   private pressesText!: Phaser.GameObjects.Text;
   private scarText!: Phaser.GameObjects.Text;
-  private gapText!: Phaser.GameObjects.Text;
+  private jumpBarFill!: Phaser.GameObjects.Rectangle;
   private scarIcons: Phaser.GameObjects.Image[] = [];
+  private guideDetailText!: Phaser.GameObjects.Text;
+  private guideStep: JumpGuideStep = 'move';
+  private guideOverrideUntil = 0;
   private jumpHeightUnits: number = LEVEL_ONE_CONFIG.jumpPractice.initialHeightUnits;
   private practicePresses = 0;
   private scars = 0;
@@ -58,6 +66,8 @@ class JumpLevelScene extends LevelScene {
     this.movementLockedUntil = 0;
     this.nextDamageAllowedAt = 0;
     this.failureQueued = false;
+    this.guideStep = 'move';
+    this.guideOverrideUntil = 0;
     this.scarIcons = [];
 
     const config = LEVEL_ONE_CONFIG;
@@ -173,8 +183,10 @@ class JumpLevelScene extends LevelScene {
     this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
 
-    this.createPracticePanel(groundSurfaceY);
-    this.refreshPracticeText();
+    this.createStatusHud();
+    this.createGuideBar();
+    this.refreshPracticeHud();
+    this.syncGuide();
   }
 
   public update(time: number): void {
@@ -203,6 +215,10 @@ class JumpLevelScene extends LevelScene {
     if (this.highObstacleContactActive && body.right < highBody.left - 1) {
       this.highObstacleContactActive = false;
     }
+
+    if (time >= this.guideOverrideUntil) {
+      this.syncGuide();
+    }
   }
 
   private addStaticRect(
@@ -228,7 +244,8 @@ class JumpLevelScene extends LevelScene {
     const gravity = this.physics.world.gravity.y;
     const heightPx = this.jumpHeightUnits * LEVEL_ONE_CONFIG.logicalUnitPx;
     this.player.setVelocityY(-Math.sqrt(2 * gravity * heightPx));
-    this.refreshPracticeText();
+    this.refreshPracticeHud();
+    this.syncGuide();
   }
 
   private handleHighObstacleContact(): void {
@@ -254,7 +271,11 @@ class JumpLevelScene extends LevelScene {
         this.player.clearTint();
       }
     });
-    this.refreshPracticeText();
+    this.refreshPracticeHud();
+    this.showGuideOverride(
+      `伤痕 ${this.scars} / ${LEVEL_ONE_CONFIG.damage.requiredScars} · 被高墙弹回`,
+      '先远离高墙，继续练习跳跃能力。',
+    );
     this.tryFailLevel();
   }
 
@@ -286,24 +307,52 @@ class JumpLevelScene extends LevelScene {
     });
   }
 
-  private createPracticePanel(groundSurfaceY: number): void {
+  private createStatusHud(): void {
     const config = LEVEL_ONE_CONFIG;
-    this.add
-      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.practicePanel)
-      .setOrigin(0)
-      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
-      .setDepth(90)
-      .setScrollFactor(0);
     this.heightText = this.add
-      .text(config.ui.panelX, config.ui.panelY, '', TEXT_STYLE)
+      .text(config.ui.heightTextX, config.ui.heightTextY, '', {
+        ...TEXT_STYLE,
+        fontSize: '18px',
+      })
+      .setDepth(100)
+      .setScrollFactor(0);
+    this.add
+      .rectangle(
+        config.ui.progressBarX,
+        config.ui.progressBarY,
+        config.ui.progressBarWidth,
+        config.ui.progressBarHeight,
+        0x3a2a23,
+        0.25,
+      )
+      .setOrigin(0, 0.5)
+      .setDepth(99)
+      .setScrollFactor(0);
+    this.jumpBarFill = this.add
+      .rectangle(
+        config.ui.progressBarX,
+        config.ui.progressBarY,
+        config.ui.progressBarWidth,
+        config.ui.progressBarHeight,
+        0xd06b45,
+        1,
+      )
+      .setOrigin(0, 0.5)
       .setDepth(100)
       .setScrollFactor(0);
     this.pressesText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 34, '', TEXT_STYLE)
+      .text(config.ui.pressesTextX, config.ui.pressesTextY, '', {
+        ...TEXT_STYLE,
+        fontSize: '15px',
+        color: '#8b4f3f',
+      })
       .setDepth(100)
       .setScrollFactor(0);
     this.scarText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 68, '', TEXT_STYLE)
+      .text(config.ui.scarTextX, config.ui.scarTextY, '', {
+        ...TEXT_STYLE,
+        fontSize: '17px',
+      })
       .setDepth(100)
       .setScrollFactor(0);
 
@@ -311,8 +360,8 @@ class JumpLevelScene extends LevelScene {
       this.scarIcons.push(
         this.add
           .image(
-            config.ui.panelX,
-            config.ui.panelY + 78,
+            config.ui.scarTextX,
+            config.ui.scarTextY + 10,
             ASSET_KEYS.scarIcon,
           )
           .setDisplaySize(config.ui.scarIconSize, config.ui.scarIconSize)
@@ -320,68 +369,137 @@ class JumpLevelScene extends LevelScene {
           .setScrollFactor(0),
       );
     }
+  }
 
-    this.gapText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 100, '', {
-        ...TEXT_STYLE,
-        color: '#9c4938',
-      })
-      .setDepth(100)
+  private createGuideBar(): void {
+    const config = LEVEL_ONE_CONFIG.ui;
+    this.add
+      .rectangle(
+        config.guideX,
+        config.guideY,
+        config.guideWidth,
+        config.guideHeight,
+        0x241b15,
+        0.9,
+      )
+      .setDepth(110)
+      .setScrollFactor(0)
+      .setStrokeStyle(3, 0xf5efe1, 0.9);
+    this.add
+      .rectangle(
+        config.guideX - config.guideWidth / 2 + 22,
+        config.guideY,
+        8,
+        config.guideHeight - 18,
+        0xd06b45,
+      )
+      .setDepth(111)
       .setScrollFactor(0);
     this.add
       .text(
-        config.worldWidth / 2,
-        groundSurfaceY + 56,
-        '← / A 向左　　→ / D 向右　　↑ / W 落地后跳跃练习',
+        config.guideX - config.guideWidth / 2 + 46,
+        config.guideY - 20,
+        '关卡引导',
+        {
+          ...TEXT_STYLE,
+          fontSize: '14px',
+          color: '#e5ad58',
+          strokeThickness: 0,
+        },
+      )
+      .setDepth(111)
+      .setScrollFactor(0);
+    this.guideDetailText = this.add
+      .text(
+        config.guideX - config.guideWidth / 2 + 46,
+        config.guideY + 7,
+        '',
         {
           ...TEXT_STYLE,
           fontSize: '18px',
-          color: '#5d4939',
+          color: '#fff0c7',
+          strokeThickness: 0,
         },
       )
-      .setOrigin(0.5)
-      .setDepth(100)
+      .setDepth(111)
       .setScrollFactor(0);
   }
 
-  private refreshPracticeText(): void {
+  private refreshPracticeHud(): void {
     const config = LEVEL_ONE_CONFIG.jumpPractice;
+    const ui = LEVEL_ONE_CONFIG.ui;
     const remainingPresses =
       config.pressesPerUpgrade - (this.practicePresses % config.pressesPerUpgrade);
-    const gapUnits = LEVEL_ONE_CONFIG.highObstacle.heightUnits - this.jumpHeightUnits;
+    const heightRatio = Phaser.Math.Clamp(
+      this.jumpHeightUnits / config.maxHeightUnits,
+      0,
+      1,
+    );
 
     this.heightText.setText(
-      `跳跃高度  ${this.jumpHeightUnits} / ${config.maxHeightUnits} 单位`,
+      `跳跃能力  ${this.jumpHeightUnits} / ${config.maxHeightUnits}`,
     );
     this.pressesText.setText(
       this.jumpHeightUnits >= config.maxHeightUnits
-        ? '练习进度  已达到高度上限'
-        : `练习进度  再跳 ${remainingPresses} 次提升 1 单位`,
+        ? '能力已练满'
+        : `再跳 ${remainingPresses} 次 +1`,
     );
     this.scarText.setText(
       `伤痕  ${this.scars} / ${LEVEL_ONE_CONFIG.damage.requiredScars}`,
     );
-    const scarsReady = this.scars >= LEVEL_ONE_CONFIG.damage.requiredScars;
-    const jumpReady = this.jumpHeightUnits >= config.maxHeightUnits;
-    this.gapText.setText(
-      scarsReady && !jumpReady
-        ? `伤痕条件已满足 · 还需跳跃能力达到 ${config.maxHeightUnits}`
-        : jumpReady && !scarsReady
-          ? `跳跃能力已达 ${config.maxHeightUnits} · 还需伤痕达到 ${LEVEL_ONE_CONFIG.damage.requiredScars}`
-          : gapUnits > 0
-            ? `高障碍 ${LEVEL_ONE_CONFIG.highObstacle.heightUnits} 单位 · 仍差 ${gapUnits} 单位`
-            : '两个失败条件都已满足',
+    this.jumpBarFill.setDisplaySize(
+      Math.max(ui.progressBarHeight, ui.progressBarWidth * heightRatio),
+      ui.progressBarHeight,
     );
 
     const scarIconStartX =
-      this.scarText.x + this.scarText.width + LEVEL_ONE_CONFIG.ui.scarIconTextGap;
+      this.scarText.x + this.scarText.width + ui.scarIconTextGap;
     this.scarIcons.forEach((icon, index) => {
-      icon.setX(
-        scarIconStartX +
-          index * (LEVEL_ONE_CONFIG.ui.scarIconSize + LEVEL_ONE_CONFIG.ui.scarIconGap),
-      );
+      icon.setX(scarIconStartX + index * (ui.scarIconSize + ui.scarIconGap));
       icon.setAlpha(index < this.scars ? 1 : 0.34);
     });
+  }
+
+  private syncGuide(): void {
+    if (!this.guideDetailText) {
+      return;
+    }
+    const config = LEVEL_ONE_CONFIG;
+    const nextStep = getJumpGuideStep({
+      playerX: this.player.x,
+      jumpHeightUnits: this.jumpHeightUnits,
+      maxHeightUnits: config.jumpPractice.maxHeightUnits,
+      lowObstacleX: config.lowObstacle.x,
+      lowObstacleWidth: config.lowObstacle.width,
+      highObstacleX: config.highObstacle.x,
+    });
+    const guideText = this.getGuideText(nextStep);
+    if (this.guideStep === nextStep && this.guideDetailText.text === guideText) {
+      return;
+    }
+    this.guideStep = nextStep;
+    this.guideDetailText.setText(guideText);
+  }
+
+  private getGuideText(step: JumpGuideStep): string {
+    switch (step) {
+      case 'jump':
+        return '按 ↑ / W 跳过矮障碍，也可以原地练习跳跃';
+      case 'practice':
+        return '每跳 2 次提升 1 级，继续向右前进';
+      case 'wall':
+        return '高墙需要更高跳跃，注意伤痕达到 3 会失败';
+      case 'maxed':
+        return '跳跃能力已满，但最高跳跃仍低于高墙';
+      case 'move':
+      default:
+        return '按 → / D 向右移动，靠近前方障碍';
+    }
+  }
+
+  private showGuideOverride(title: string, detail: string): void {
+    this.guideOverrideUntil = this.time.now + 2_200;
+    this.guideDetailText.setText(`${title} · ${detail}`);
   }
 }
 

@@ -18,12 +18,11 @@
 | 已接入 | `file-sheet` | `level-04-performance:file-sheet` | `file-sheet.png` | 透明静态图，PNG | 430×14 | 中心锚点；文件堆按固定层间距显示，数量由内部高度决定 | 单张工作文件。不能依赖图片边界决定高度判定 | 米白纸张、红色标签和纸张纹理 | 高 |
 | 已接入 | `safety-line` | `level-04-performance:safety-line` | `safety-line.png` | 透明静态图，PNG | 460×10 | 中心锚点；横向放在安全线高度 | 唯一的安全线。不得包含安全区色块或第二危险线 | 深墨边框与砖红警示虚线 | 高 |
 | 已接入 | `button-work` | `level-04-performance:button-work` | `button-work.png` | 静态图，PNG | 280×130 | 中心锚点；点击区固定 280×130 | 唯一的“做工作”按钮底图，文字由代码叠加 | 深木框、暖纸便笺和红色侧标 | 高 |
-| 已接入 | `ui-hud-panel` | `level-04-performance:ui-hud-panel` | `ui-hud-panel.png` | 透明静态图，PNG | 400×110 | 左上角固定显示；文字由代码叠加 | HUD 底板。只包含木框、暗色内衬和装饰，不包含文字 | 深木牌与琥珀装饰 | 高 |
 | 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG | 本关显示 150×165 | 底边中心锚点，位于工作桌左侧 | 正在工作的无翼鸟，不重新定稿角色外观 | `shared/assets/placeholder/wingless-bird-idle.png` 精细共享占位 | 高（共享库） |
 
 ## 代码文本与配置
 
-- 保持时间、工作文件百分比、零文件加速状态和操作说明均为代码文本。
+- 保持时间、工作文件百分比、零文件加速状态和动态操作引导均为代码文本。
 - 工作文件高度是统一内部 `0–1` 数值，纸张数量只做视觉映射。
 - 失败结算、重试按钮和顶部 HUD 属于公共流程，不是本关素材。
 
@@ -39,7 +38,9 @@
 
 ## 交付回执（队友或接入 AI 填写）
 
-- 已交付槽位：`bg-main`、`file-sheet`、`safety-line`、`button-work`、`ui-hud-panel`
+- 已交付槽位：`bg-main`、`file-sheet`、`safety-line`、`button-work`
+- 已移除左上角常驻提示面板；顶部只保留无底板的保持时间和文件高度状态。
+- 底部统一关卡引导会根据文件高度提示点击“做工作”和安全线风险。
 - 暂缺槽位：`player-shared-idle` 继续使用共享占位，等待共享素材库定稿
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：共享无翼鸟最终外观和动作

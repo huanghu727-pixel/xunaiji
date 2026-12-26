@@ -26,6 +26,7 @@ async function enterFirstLevel(page: Page): Promise<void> {
   await skipVideoScreen(page, 'intro', 'intro.mp4');
   await expect(page).toHaveTitle('Kiwi寻爱记');
   await expect(page.locator('.game-title')).toHaveText('Kiwi寻爱记');
+  await expect(page.locator('.title-screen')).toHaveCSS('background-image', /pixel-title\.png/);
   await page.getByRole('button', { name: '开始游戏' }).click();
   await skipVideoScreen(page, 'levelOneIntro', 'level-01-intro.mp4');
   await expect(page.locator('canvas')).toBeVisible();
@@ -564,5 +565,7 @@ test('第八关体力耗尽无跳过，快速点击坚持十秒后完成全流�
   await page.getByRole('button', { name: '跳过', exact: true }).click();
   await expect(page.getByRole('heading', { name: '通关完成' })).toBeVisible();
   await expect(page.locator('.ending-stat-value').first()).toHaveText('8');
+  await expect(page.locator('.ending-screen')).toHaveCSS('background-image', /pixel-title\.png/);
+  await expect(page.locator('.ending-screen')).toHaveCSS('background-size', '100% 100%, cover');
   expect(pageErrors).toEqual([]);
 });

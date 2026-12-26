@@ -5,7 +5,6 @@ import blanketUrl from './final/blanket-body.png';
 import clickBurstUrl from './final/click-burst.png';
 import darkCircleUrl from './final/dark-circle.png';
 import eyeStatesUrl from './final/eye-states.png';
-import hudPanelUrl from './final/ui-hud-panel.png';
 import sharedHeadPlaceholderUrl from '../../../shared/assets/placeholder/wingless-bird-head.png';
 import { preparePlaceholderAssets } from './placeholderAssets';
 
@@ -19,7 +18,6 @@ export const ASSET_KEYS = {
   eyeStates: 'level-03-sleep:eye-states',
   darkCircle: 'level-03-sleep:dark-circle',
   clickBurst: 'level-03-sleep:click-burst',
-  hudPanel: 'level-03-sleep:ui-hud-panel',
 } as const;
 
 export const ASSET_SLOT_IDS = {
@@ -30,7 +28,6 @@ export const ASSET_SLOT_IDS = {
   eyeStates: 'eye-states',
   darkCircle: 'dark-circle',
   clickBurst: 'click-burst',
-  hudPanel: 'ui-hud-panel',
 } as const;
 
 export const EYE_STATE_FRAME_WIDTH = 126;
@@ -43,7 +40,6 @@ const IMAGE_ASSETS = [
   [ASSET_KEYS.blanket, blanketUrl],
   [ASSET_KEYS.darkCircle, darkCircleUrl],
   [ASSET_KEYS.clickBurst, clickBurstUrl],
-  [ASSET_KEYS.hudPanel, hudPanelUrl],
   [ASSET_KEYS.playerHead, sharedHeadPlaceholderUrl],
 ] as const;
 

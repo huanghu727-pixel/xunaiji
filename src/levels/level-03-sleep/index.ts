@@ -1,4 +1,5 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
+import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
 import {
   ASSET_KEYS,
@@ -35,6 +36,7 @@ class SleepLevelScene extends LevelScene {
   private darkCircle!: Phaser.GameObjects.Image;
   private statusText!: Phaser.GameObjects.Text;
   private stageText!: Phaser.GameObjects.Text;
+  private guide!: LevelGuide;
   private closure = 0;
   private elapsedMs = 0;
   private lastClickAt = Number.NEGATIVE_INFINITY;
@@ -87,35 +89,22 @@ class SleepLevelScene extends LevelScene {
       .setDisplaySize(126, 78)
       .setDepth(4);
 
-    this.add
-      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
-      .setOrigin(0)
-      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
-      .setDepth(99)
-      .setScrollFactor(0);
+    this.guide = new LevelGuide(this);
     this.statusText = this.add
-      .text(config.ui.panelX, config.ui.panelY, '', {
+      .text(config.ui.statusX, config.ui.statusY, '', {
         ...TEXT_STYLE,
         fontSize: '22px',
       })
       .setDepth(100)
       .setScrollFactor(0);
     this.stageText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 42, '', {
+      .text(config.ui.stageX, config.ui.stageY, '', {
         ...TEXT_STYLE,
         fontSize: '19px',
         color: '#f4bf4f',
       })
       .setDepth(100)
       .setScrollFactor(0);
-    this.add
-      .text(640, 690, '点击画面撑开眼皮；坚持到 15 秒后，眼睛仍会完全闭合', {
-        ...TEXT_STYLE,
-        fontSize: '18px',
-        color: '#ffe7a8',
-      })
-      .setOrigin(0.5)
-      .setDepth(100);
 
     this.input.on('pointerdown', this.handlePointerDown, this);
     this.updateVisuals();
@@ -188,6 +177,7 @@ class SleepLevelScene extends LevelScene {
     this.stageText.setText(
       `黑眼圈阶段 ${stage} / ${config.closure.maxStage} · 眼皮闭合 ${(this.closure * 100).toFixed(0)}%`,
     );
+    this.guide.setText(this.getGuideText(stage));
   }
 
   private finishAttempt(): void {
@@ -209,6 +199,19 @@ class SleepLevelScene extends LevelScene {
       allowSkip: reachedSkipThreshold,
       allowRetry: true,
     });
+  }
+  private getGuideText(stage: number): string {
+    const config = LEVEL_THREE_CONFIG;
+    if (this.elapsedMs >= config.targetHoldMs) {
+      return '已坚持 15 秒 · 眼睛即将完全闭合';
+    }
+    if (this.closure >= 0.72) {
+      return '眼皮快要闭合了 · 快速点击画面';
+    }
+    if (stage >= 4) {
+      return '黑眼圈加深 · 闭眼速度正在加快';
+    }
+    return '点击画面撑开眼皮 · 坚持到 15 秒';
   }
 }
 

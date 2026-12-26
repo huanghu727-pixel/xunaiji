@@ -8,7 +8,6 @@ import dumbbellUrl from './final/dumbbell.png';
 import meterFillUrl from './final/meter-fill.png';
 import meterFrameUrl from './final/meter-frame.png';
 import sweatDropUrl from './final/sweat-drop.png';
-import uiPanelUrl from './final/ui-panel.png';
 import { preparePlaceholderAssets } from './placeholderAssets';
 
 export const ASSET_KEYS = {
@@ -21,7 +20,6 @@ export const ASSET_KEYS = {
   meterFrame: 'level-08-fitness:meter-frame',
   meterFill: 'level-08-fitness:meter-fill',
   dangerVignette: 'level-08-fitness:danger-vignette',
-  uiPanel: 'level-08-fitness:ui-panel',
 } as const;
 
 export const ASSET_SLOT_IDS = {
@@ -34,7 +32,6 @@ export const ASSET_SLOT_IDS = {
   meterFrame: 'meter-frame',
   meterFill: 'meter-fill',
   dangerVignette: 'danger-vignette',
-  uiPanel: 'ui-panel',
 } as const;
 
 const LEVEL_IMAGE_ASSETS = [
@@ -47,7 +44,6 @@ const LEVEL_IMAGE_ASSETS = [
   [ASSET_KEYS.meterFrame, meterFrameUrl],
   [ASSET_KEYS.meterFill, meterFillUrl],
   [ASSET_KEYS.dangerVignette, dangerVignetteUrl],
-  [ASSET_KEYS.uiPanel, uiPanelUrl],
 ] as const;
 
 export function prepareLevelAssets(scene: Phaser.Scene): void {

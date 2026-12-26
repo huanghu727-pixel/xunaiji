@@ -1,4 +1,5 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
+import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_SIX_CONFIG } from './config';
@@ -42,6 +43,7 @@ class RacingLevelScene extends LevelScene {
   private trafficCars: TrafficCar[] = [];
   private statusText!: Phaser.GameObjects.Text;
   private countersText!: Phaser.GameObjects.Text;
+  private guide!: LevelGuide;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA!: Phaser.Input.Keyboard.Key;
   private keyD!: Phaser.Input.Keyboard.Key;
@@ -121,14 +123,7 @@ class RacingLevelScene extends LevelScene {
     this.countersText = this.add
       .text(28, 124, '', { ...TEXT_STYLE, color: '#ffe1a3' })
       .setDepth(100);
-    this.add
-      .text(640, 665, '↑ / W 持续加速　　← / A 向左转向　　→ / D 向右转向', {
-        ...TEXT_STYLE,
-        fontSize: '18px',
-        color: '#fff0c7',
-      })
-      .setOrigin(0.5)
-      .setDepth(100);
+    this.guide = new LevelGuide(this);
 
     const keyboard = this.input.keyboard;
     if (!keyboard) {
@@ -300,6 +295,34 @@ class RacingLevelScene extends LevelScene {
     this.countersText.setText(
       `赛程 ${Math.min(100, (this.progress / config.trackLength) * 100).toFixed(0)}% · 超车 ${this.overtakes} 次 · 节奏 ${pace.toFixed(2)}x`,
     );
+    this.syncGuide(pace);
+  }
+  private syncGuide(pace: number): void {
+    const config = LEVEL_SIX_CONFIG;
+    const trafficAhead = this.trafficCars.some((car) =>
+      car.image.y > config.road.playerY - 230 &&
+      car.image.y < config.road.playerY + 40 &&
+      Math.abs(car.image.x - this.playerCar.x) <
+        (config.road.playerWidth + config.road.trafficWidth) / 2 + 12,
+    );
+
+    if (this.progress / config.trackLength >= config.finish.revealAtProgress) {
+      this.guide.setText('终点已经出现 · 保持速度冲向终点');
+      return;
+    }
+    if (trafficAhead) {
+      this.guide.setText('前方车辆逼近 · 立即向左或向右变道');
+      return;
+    }
+    if (this.elapsedMs < 2_500) {
+      this.guide.setText('按住 ↑ / W 加速 · 使用 ← / A 与 → / D 左右变道');
+      return;
+    }
+    if (pace >= 1.3) {
+      this.guide.setText('车流正在加速 · 提前变道并持续超车');
+      return;
+    }
+    this.guide.setText('持续加速并避开车辆 · 撞车会立即失败');
   }
 }
 

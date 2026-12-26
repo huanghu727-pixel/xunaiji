@@ -3,6 +3,12 @@ import { resolvePublicAssetUrl } from '../config/story';
 import { button, el } from './dom';
 import { formatDuration, splitGameTitle } from './format';
 
+function applyJourneyBackdrop(screen: HTMLElement): void {
+  screen.style.backgroundImage = `linear-gradient(90deg, rgba(251, 248, 236, 0.99) 0%, rgba(251, 248, 236, 0.96) 34%, rgba(251, 248, 236, 0.44) 54%, rgba(251, 248, 236, 0) 76%), url("${resolvePublicAssetUrl('pixel-title.png')}")`;
+  screen.style.backgroundSize = '100% 100%, cover';
+  screen.style.backgroundPosition = 'center';
+}
+
 export interface TitleScreenOptions {
   readonly canStart: boolean;
   readonly continueLabel: string | null;
@@ -16,9 +22,7 @@ export function renderTitleScreen(
 ): void {
   const screen = el('section', 'screen title-screen');
   screen.dataset.screen = 'title';
-  screen.style.backgroundImage = `linear-gradient(90deg, rgba(251, 248, 236, 0.99) 0%, rgba(251, 248, 236, 0.96) 34%, rgba(251, 248, 236, 0.44) 54%, rgba(251, 248, 236, 0) 76%), url("${resolvePublicAssetUrl('pixel-title.png')}")`;
-  screen.style.backgroundSize = '100% 100%, cover';
-  screen.style.backgroundPosition = 'center';
+  applyJourneyBackdrop(screen);
 
   const halo = el('div', 'title-halo');
   halo.setAttribute('aria-hidden', 'true');
@@ -83,6 +87,7 @@ export function renderEndingScreen(
 ): void {
   const screen = el('section', 'screen ending-screen');
   screen.dataset.screen = 'ending';
+  applyJourneyBackdrop(screen);
 
   const glow = el('div', 'ending-glow');
   glow.setAttribute('aria-hidden', 'true');

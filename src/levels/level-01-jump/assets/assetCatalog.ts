@@ -5,7 +5,6 @@ import highObstacleUrl from './final/obstacle-high.png';
 import lowObstacleUrl from './final/obstacle-low.png';
 import groundUrl from './final/platform-ground.png';
 import scarIconUrl from './final/ui-scar.png';
-import practicePanelUrl from './final/ui-practice-panel.png';
 import playerPlaceholderUrl from '../../../shared/assets/placeholder/wingless-bird-idle.png';
 import { preparePlaceholderAssets } from './placeholderAssets';
 
@@ -19,7 +18,6 @@ export const ASSET_KEYS = {
   highObstacle: 'level-01-jump:obstacle-high',
   goalFlag: 'level-01-jump:goal-flag',
   scarIcon: 'level-01-jump:ui-scar',
-  practicePanel: 'level-01-jump:ui-practice-panel',
   player: SHARED_PLAYER_ASSET_KEY,
 } as const;
 
@@ -30,7 +28,6 @@ export const ASSET_SLOT_IDS = {
   highObstacle: 'obstacle-high',
   goalFlag: 'goal-flag',
   scarIcon: 'ui-scar',
-  practicePanel: 'ui-practice-panel',
   player: 'player-shared-idle',
 } as const;
 
@@ -41,7 +38,6 @@ const LEVEL_IMAGE_ASSETS = [
   [ASSET_KEYS.highObstacle, highObstacleUrl],
   [ASSET_KEYS.goalFlag, goalFlagUrl],
   [ASSET_KEYS.scarIcon, scarIconUrl],
-  [ASSET_KEYS.practicePanel, practicePanelUrl],
   [ASSET_KEYS.player, playerPlaceholderUrl],
 ] as const;
 

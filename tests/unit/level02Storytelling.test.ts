@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STORY_CONTENT } from '../../src/levels/level-02-storytelling/content';
 import {
   getAttemptProgress,
+  getStorytellingGuideStep,
   recordOptionAttempt,
 } from '../../src/levels/level-02-storytelling/mechanics';
 
@@ -35,5 +36,30 @@ describe('level-02-storytelling attempt mechanics', () => {
       totalCount: 4,
       allAttempted: true,
     });
+  });
+
+  it('关卡引导会随故事、首次答题、重试、最后一个选项和失败结算切换', () => {
+    const base = {
+      storyVisible: false,
+      selectionLocked: false,
+      attemptedCount: 0,
+      totalCount: 4,
+      isRetryAttempt: false,
+    };
+
+    expect(getStorytellingGuideStep({ ...base, storyVisible: true })).toBe('story');
+    expect(getStorytellingGuideStep(base)).toBe('choose');
+    expect(
+      getStorytellingGuideStep({ ...base, attemptedCount: 1, isRetryAttempt: true }),
+    ).toBe('retry');
+    expect(
+      getStorytellingGuideStep({ ...base, attemptedCount: 3, isRetryAttempt: true }),
+    ).toBe('last-choice');
+    expect(
+      getStorytellingGuideStep({ ...base, attemptedCount: 1, selectionLocked: true }),
+    ).toBe('resolving');
+    expect(
+      getStorytellingGuideStep({ ...base, attemptedCount: 4 }),
+    ).toBe('complete');
   });
 });

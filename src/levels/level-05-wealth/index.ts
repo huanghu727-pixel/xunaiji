@@ -1,4 +1,5 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
+import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
 import {
   ASSET_KEYS,
@@ -42,7 +43,9 @@ class WealthLevelScene extends LevelScene {
   private debtFill!: Phaser.GameObjects.Image;
   private debtText!: Phaser.GameObjects.Text;
   private timerText!: Phaser.GameObjects.Text;
-  private feedbackText!: Phaser.GameObjects.Text;
+  private guide!: LevelGuide;
+  private feedbackMessage = '';
+  private feedbackUntil = 0;
   private player!: Phaser.GameObjects.Image;
   private finished = false;
 
@@ -59,6 +62,8 @@ class WealthLevelScene extends LevelScene {
     this.debt = config.stats.initialDebt;
     this.health = config.health.initial;
     this.holdMs = 0;
+    this.feedbackMessage = '';
+    this.feedbackUntil = 0;
     this.finished = false;
 
     this.cameras.main.setBackgroundColor('#faf8ef');
@@ -68,13 +73,6 @@ class WealthLevelScene extends LevelScene {
       .setDisplaySize(1280, 720)
       .setDepth(-20);
     this.add
-      .text(42, 82, '精品商店 · 点击商品购买', {
-        ...TEXT_STYLE,
-        fontSize: '24px',
-        color: '#9c4938',
-      })
-      .setDepth(20);
-    this.add
       .image(980, 390, ASSET_KEYS.statusPanel)
       .setDisplaySize(390, 500)
       .setDepth(1);
@@ -82,6 +80,7 @@ class WealthLevelScene extends LevelScene {
       .image(1120, 218, ASSET_KEYS.player)
       .setDisplaySize(120, 132)
       .setDepth(4);
+    this.guide = new LevelGuide(this);
 
     PRODUCTS.forEach((product, index) => {
       const position = config.products.positions[index];
@@ -200,19 +199,6 @@ class WealthLevelScene extends LevelScene {
       })
       .setOrigin(0.5)
       .setDepth(12);
-    this.feedbackText = this.add
-      .text(
-        640,
-        670,
-        '点击商品会增加负债并恢复生命；生命耗尽或负债达到 20 都会失败',
-        {
-          ...TEXT_STYLE,
-          fontSize: '17px',
-          color: '#5d4939',
-        },
-      )
-      .setOrigin(0.5)
-      .setDepth(20);
 
     this.refresh();
   }
@@ -254,7 +240,7 @@ class WealthLevelScene extends LevelScene {
       LEVEL_FIVE_CONFIG.health.max,
     );
     const healed = this.health - previousHealth;
-    this.feedbackText.setText(
+    this.showFeedback(
       `购买${productLabel}：负债 +${debtGain} · 生命 +${healed.toFixed(0)}`,
     );
     this.tweens.add({
@@ -334,6 +320,32 @@ class WealthLevelScene extends LevelScene {
     this.timerText.setText(
       `安全保持  ${(this.holdMs / 1_000).toFixed(1)} / ${(config.targetHoldMs / 1_000).toFixed(0)} 秒`,
     );
+    this.syncGuide();
+  }
+  private syncGuide(): void {
+    if (this.time.now < this.feedbackUntil) {
+      this.guide.setText(this.feedbackMessage);
+      return;
+    }
+    if (this.health <= 30) {
+      this.guide.setText('生命偏低 · 点击商品恢复生命');
+      return;
+    }
+    if (this.debt >= LEVEL_FIVE_CONFIG.stats.debtLimit - 3) {
+      this.guide.setText('负债接近 20 · 谨慎购买并等待负债下降');
+      return;
+    }
+    const remainingSeconds = Math.max(
+      0,
+      (LEVEL_FIVE_CONFIG.targetHoldMs - this.holdMs) / 1_000,
+    );
+    this.guide.setText(`点击商品恢复生命 · 保持安全 ${remainingSeconds.toFixed(1)} 秒`);
+  }
+
+  private showFeedback(message: string): void {
+    this.feedbackMessage = message;
+    this.feedbackUntil = this.time.now + 1_500;
+    this.guide.setText(message);
   }
 }
 

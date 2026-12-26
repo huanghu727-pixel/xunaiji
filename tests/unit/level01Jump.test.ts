@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVEL_ONE_CONFIG } from '../../src/levels/level-01-jump/config';
 import {
   advanceJumpPractice,
+  getJumpGuideStep,
   getJumpLevelFailureAction,
   type JumpPracticeState,
 } from '../../src/levels/level-01-jump/mechanics';
@@ -53,5 +54,27 @@ describe('level-01-jump practice mechanics', () => {
     expect(state.heightUnits).toBe(LEVEL_ONE_CONFIG.jumpPractice.maxHeightUnits);
     expect(LEVEL_ONE_CONFIG.highObstacle.heightUnits).toBeGreaterThan(state.heightUnits);
     expect(LEVEL_ONE_CONFIG.highObstacle.heightUnits * LEVEL_ONE_CONFIG.logicalUnitPx).toBe(396);
+  });
+
+  it('关卡引导会按位置从移动、跳跃、练习切换到高墙，并在满级后提示上限', () => {
+    const base = {
+      jumpHeightUnits: LEVEL_ONE_CONFIG.jumpPractice.initialHeightUnits,
+      maxHeightUnits: LEVEL_ONE_CONFIG.jumpPractice.maxHeightUnits,
+      lowObstacleX: LEVEL_ONE_CONFIG.lowObstacle.x,
+      lowObstacleWidth: LEVEL_ONE_CONFIG.lowObstacle.width,
+      highObstacleX: LEVEL_ONE_CONFIG.highObstacle.x,
+    };
+
+    expect(getJumpGuideStep({ ...base, playerX: 250 })).toBe('move');
+    expect(getJumpGuideStep({ ...base, playerX: 300 })).toBe('jump');
+    expect(getJumpGuideStep({ ...base, playerX: 470 })).toBe('practice');
+    expect(getJumpGuideStep({ ...base, playerX: 550 })).toBe('wall');
+    expect(
+      getJumpGuideStep({
+        ...base,
+        playerX: 250,
+        jumpHeightUnits: LEVEL_ONE_CONFIG.jumpPractice.maxHeightUnits,
+      }),
+    ).toBe('maxed');
   });
 });

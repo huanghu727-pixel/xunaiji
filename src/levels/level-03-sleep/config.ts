@@ -31,11 +31,9 @@ export const LEVEL_THREE_CONFIG = {
     centerY: 318,
   },
   ui: {
-    panelImageX: 16,
-    panelImageY: 118,
-    panelWidth: 380,
-    panelHeight: 110,
-    panelX: 40,
-    panelY: 140,
+    statusX: 36,
+    statusY: 86,
+    stageX: 36,
+    stageY: 118,
   },
 } as const;

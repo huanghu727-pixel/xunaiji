@@ -3,7 +3,11 @@ import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_TWO_CONFIG } from './config';
 import { STORY_CONTENT, type StoryOptionContent } from './content';
-import { getAttemptProgress, recordOptionAttempt } from './mechanics';
+import {
+  getAttemptProgress,
+  getStorytellingGuideStep,
+  recordOptionAttempt,
+} from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-02-storytelling',
@@ -35,8 +39,8 @@ class StorytellingLevelScene extends LevelScene {
   private progressText!: Phaser.GameObjects.Text;
   private storyContainer: Phaser.GameObjects.Container | null = null;
   private questionContainer: Phaser.GameObjects.Container | null = null;
-  private countdownText: Phaser.GameObjects.Text | null = null;
   private countdownEvent: Phaser.Time.TimerEvent | null = null;
+  private guideDetailText!: Phaser.GameObjects.Text;
   private remainingStorySeconds = 5;
   private selectionLocked = false;
 
@@ -56,7 +60,6 @@ class StorytellingLevelScene extends LevelScene {
     this.scarIcons = [];
     this.storyContainer = null;
     this.questionContainer = null;
-    this.countdownText = null;
     this.countdownEvent = null;
     this.selectionLocked = false;
 
@@ -74,6 +77,7 @@ class StorytellingLevelScene extends LevelScene {
       .setDepth(20);
 
     this.createHud();
+    this.createGuideBar();
     if (this.isRetryAttempt) {
       this.showQuestion();
     } else {
@@ -83,23 +87,17 @@ class StorytellingLevelScene extends LevelScene {
 
   private createHud(): void {
     const config = LEVEL_TWO_CONFIG;
-    this.add
-      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
-      .setOrigin(0)
-      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
-      .setDepth(99)
-      .setScrollFactor(0);
     this.scarText = this.add
-      .text(config.ui.panelX, config.ui.panelY, '', {
+      .text(config.ui.scarTextX, config.ui.scarTextY, '', {
         ...HUD_TEXT_STYLE,
-        fontSize: '20px',
+        fontSize: '19px',
       })
       .setDepth(100)
       .setScrollFactor(0);
     this.progressText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 38, '', {
+      .text(config.ui.progressTextX, config.ui.progressTextY, '', {
         ...HUD_TEXT_STYLE,
-        fontSize: '20px',
+        fontSize: '18px',
         color: '#f4bf4f',
       })
       .setDepth(100)
@@ -108,7 +106,11 @@ class StorytellingLevelScene extends LevelScene {
     for (let index = 0; index < config.damage.requiredScars; index += 1) {
       this.scarIcons.push(
         this.add
-          .image(config.ui.panelX, config.ui.panelY + 14, ASSET_KEYS.scarIcon)
+          .image(
+            config.ui.scarTextX,
+            config.ui.scarTextY + 10,
+            ASSET_KEYS.scarIcon,
+          )
           .setDisplaySize(config.ui.scarIconSize, config.ui.scarIconSize)
           .setDepth(101)
           .setScrollFactor(0),
@@ -116,6 +118,60 @@ class StorytellingLevelScene extends LevelScene {
     }
 
     this.refreshHud();
+  }
+
+  private createGuideBar(): void {
+    const config = LEVEL_TWO_CONFIG.ui;
+    this.add
+      .rectangle(
+        config.guideX,
+        config.guideY,
+        config.guideWidth,
+        config.guideHeight,
+        0x1a1014,
+        0.92,
+      )
+      .setDepth(110)
+      .setScrollFactor(0)
+      .setStrokeStyle(3, 0xf2dfb5, 0.9);
+    this.add
+      .rectangle(
+        config.guideX - config.guideWidth / 2 + 22,
+        config.guideY,
+        8,
+        config.guideHeight - 18,
+        0xb0513e,
+      )
+      .setDepth(111)
+      .setScrollFactor(0);
+    this.add
+      .text(
+        config.guideX - config.guideWidth / 2 + 46,
+        config.guideY - 20,
+        '关卡引导',
+        {
+          ...HUD_TEXT_STYLE,
+          fontSize: '14px',
+          color: '#e7ad57',
+          strokeThickness: 0,
+        },
+      )
+      .setDepth(111)
+      .setScrollFactor(0);
+    this.guideDetailText = this.add
+      .text(
+        config.guideX - config.guideWidth / 2 + 46,
+        config.guideY + 7,
+        '',
+        {
+          ...HUD_TEXT_STYLE,
+          fontSize: '18px',
+          color: '#fff0c7',
+          strokeThickness: 0,
+        },
+      )
+      .setDepth(111)
+      .setScrollFactor(0);
   }
 
   private showStory(): void {
@@ -169,18 +225,6 @@ class StorytellingLevelScene extends LevelScene {
         )
         .setOrigin(0.5),
     );
-    this.countdownText = this.add
-      .text(
-        config.story.bookX,
-        config.story.countdownY,
-        `故事将在 ${this.remainingStorySeconds} 秒后隐藏`,
-        {
-          ...HUD_TEXT_STYLE,
-          fontSize: '16px',
-          color: '#f4bf4f',
-        },
-      )
-      .setOrigin(0.5);
 
     container.add([
       book,
@@ -188,16 +232,16 @@ class StorytellingLevelScene extends LevelScene {
       title,
       ...leftPageLines,
       ...rightPageLines,
-      this.countdownText,
     ]);
     this.storyContainer = container;
+    this.syncGuide();
 
     this.countdownEvent = this.time.addEvent({
       delay: config.story.countdownIntervalMs,
       loop: true,
       callback: () => {
         this.remainingStorySeconds = Math.max(0, this.remainingStorySeconds - 1);
-        this.countdownText?.setText(`故事将在 ${this.remainingStorySeconds} 秒后隐藏`);
+        this.syncGuide();
       },
     });
     this.time.delayedCall(config.story.displayDurationMs, () => {
@@ -225,21 +269,7 @@ class StorytellingLevelScene extends LevelScene {
         wordWrap: { width: 790 },
       })
       .setOrigin(0.5);
-    const phaseNote = this.add
-      .text(
-        config.question.cardX,
-        config.question.cardY + 75,
-        this.isRetryAttempt
-          ? '重试：已尝试的选项已标记，不会重复累计。'
-          : '故事已经隐藏。每一次选择都会失败并增加一道伤痕。',
-        {
-          ...HUD_TEXT_STYLE,
-          fontSize: '17px',
-          color: '#ffe7a8',
-        },
-      )
-      .setOrigin(0.5);
-    container.add([card, question, phaseNote]);
+    container.add([card, question]);
 
     STORY_CONTENT.options.forEach((option, index) => {
       const position = config.options.positions[index];
@@ -290,6 +320,7 @@ class StorytellingLevelScene extends LevelScene {
     this.questionContainer = container;
     this.selectionLocked = false;
     this.refreshHud();
+    this.syncGuide();
   }
 
   private selectOption(
@@ -314,6 +345,7 @@ class StorytellingLevelScene extends LevelScene {
     zone.disableInteractive();
     this.player.setTint(0xff8a78);
     this.refreshHud();
+    this.syncGuide();
 
     this.time.delayedCall(LEVEL_TWO_CONFIG.damage.failureDelayMs, () => {
       this.failLevel({
@@ -344,6 +376,49 @@ class StorytellingLevelScene extends LevelScene {
       );
       icon.setAlpha(index < progress.attemptedCount ? 1 : 0.34);
     });
+  }
+
+  private syncGuide(): void {
+    if (!this.guideDetailText) {
+      return;
+    }
+    const progress = getAttemptProgress(
+      this.attemptedOptions,
+      STORY_CONTENT.options.map((option) => option.id),
+    );
+    const step = getStorytellingGuideStep({
+      storyVisible: this.storyContainer !== null,
+      selectionLocked: this.selectionLocked,
+      attemptedCount: progress.attemptedCount,
+      totalCount: progress.totalCount,
+      isRetryAttempt: this.isRetryAttempt,
+    });
+    const guideText = this.getGuideText(step, progress.attemptedCount, progress.totalCount);
+    if (this.guideDetailText.text !== guideText) {
+      this.guideDetailText.setText(guideText);
+    }
+  }
+
+  private getGuideText(
+    step: ReturnType<typeof getStorytellingGuideStep>,
+    attemptedCount: number,
+    totalCount: number,
+  ): string {
+    switch (step) {
+      case 'story':
+        return `先记住故事内容 · ${this.remainingStorySeconds} 秒后进入答题`;
+      case 'retry':
+        return '这是重试 · 请选择一个尚未尝试的选项';
+      case 'last-choice':
+        return `已尝试 ${attemptedCount} / ${totalCount} · 还剩最后一个选项`;
+      case 'resolving':
+        return '选项没有通过 · 正在进入失败结算';
+      case 'complete':
+        return '四个选项均已尝试 · 现在可以选择跳过';
+      case 'choose':
+      default:
+        return '阅读题目 · 每次选择都会失败并增加一道伤痕';
+    }
   }
 }
 

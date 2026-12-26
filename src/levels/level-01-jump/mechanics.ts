@@ -31,3 +31,31 @@ export function getJumpLevelFailureAction(
   }
   return jumpHeightUnits >= maxHeightUnits ? 'skip' : 'retry';
 }
+
+export type JumpGuideStep = 'move' | 'jump' | 'practice' | 'wall' | 'maxed';
+
+export interface JumpGuideStepInput {
+  readonly playerX: number;
+  readonly jumpHeightUnits: number;
+  readonly maxHeightUnits: number;
+  readonly lowObstacleX: number;
+  readonly lowObstacleWidth: number;
+  readonly highObstacleX: number;
+}
+
+/** 根据当前位置和练习进度选择当前最相关的操作引导。 */
+export function getJumpGuideStep(input: JumpGuideStepInput): JumpGuideStep {
+  if (input.jumpHeightUnits >= input.maxHeightUnits) {
+    return 'maxed';
+  }
+  if (input.playerX >= input.highObstacleX - 220) {
+    return 'wall';
+  }
+  if (input.playerX >= input.lowObstacleX + input.lowObstacleWidth / 2 + 24) {
+    return 'practice';
+  }
+  if (input.playerX >= input.lowObstacleX - 110) {
+    return 'jump';
+  }
+  return 'move';
+}

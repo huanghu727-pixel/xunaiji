@@ -691,8 +691,7 @@ button:focus-visible {
 }
 
 .ending-screen::before {
-  position: absolute;
-  inset: 0;
+  display: none;
   background-image:
     radial-gradient(circle, rgba(235, 247, 255, 0.62) 1px, transparent 1.6px),
     radial-gradient(circle, rgba(177, 221, 241, 0.48) 1px, transparent 1.6px);

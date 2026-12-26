@@ -85,12 +85,4 @@ export function preparePlaceholderAssets(scene: Phaser.Scene): void {
     g.fillRect(0, 0, 2, 45);
     g.fillRect(78, 0, 2, 45);
   });
-  createPixelTexture(scene, ASSET_KEYS.uiPanel, 95, 28, (g) => {
-    g.fillStyle = C.ink;
-    g.fillRect(0, 0, 95, 28);
-    g.fillStyle = C.brownDark;
-    g.fillRect(3, 3, 89, 22);
-    g.fillStyle = C.amber;
-    g.fillRect(6, 6, 8, 3);
-  });
 }

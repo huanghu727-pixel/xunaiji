@@ -23,7 +23,6 @@
 | 已接入 | `meter-frame` | `level-08-fitness:meter-frame` | `meter-frame.png` | 透明静态图，PNG | 340×30 | 左侧锚点，固定宽度 | 体力条外框 | 深墨槽框 | 高 |
 | 已接入 | `meter-fill` | `level-08-fitness:meter-fill` | `meter-fill.png` | 透明静态图，PNG | 340×18 | 左侧锚点；宽度由真实体力决定，低体力时脉冲 | 可染色体力填充条 | 白色可染色填充 | 高 |
 | 已接入 | `danger-vignette` | `level-08-fitness:danger-vignette` | `danger-vignette.png` | 透明覆盖层，PNG | 1280×720 | 左上角铺满，体力低时脉冲淡入 | 低体力警告边框 | 红色边缘遮罩 | 中 |
-| 已接入 | `ui-panel` | `level-08-fitness:ui-panel` | `ui-panel.png` | 透明静态图，PNG | 380×110 | 左上角固定显示；文字由代码叠加 | HUD 底板 | 深木牌与青绿色标记 | 高 |
 
 ## 动画分工
 
@@ -34,7 +33,7 @@
 
 ## 代码文本与配置
 
-- 坚持时间、体力数值和操作提示为代码文本。
+- 坚持时间、体力数值和动态操作引导为代码文本。
 - 体力变化、点击冷却、动画速度、抖幅与汗滴间隔集中在 `config.ts`。
 - 公共 HUD、失败结算和重试属于框架 UI。
 
@@ -47,10 +46,12 @@
 - 坚持到 10 秒即通关。
 - 按住鼠标不会连续恢复，每次点击只结算一次。
 - 本关没有跳过。
+- 已移除左上角常驻提示面板；顶部只保留无底板的坚持时间、体力和体力条。
+- 底部统一关卡引导会根据体力比例和剩余时间提示点击操作。
 
 ## 交付回执（队友或接入 AI 填写）
 
-- 已交付槽位：`bg-main`、`player-body`、`player-arm`、`dumbbell`、`sweat-drop`、`click-burst`、`meter-frame`、`meter-fill`、`danger-vignette`、`ui-panel`
+- 已交付槽位：`bg-main`、`player-body`、`player-arm`、`dumbbell`、`sweat-drop`、`click-burst`、`meter-frame`、`meter-fill`、`danger-vignette`
 - 暂缺槽位：无
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：无

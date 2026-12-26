@@ -1,4 +1,5 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
+import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_FOUR_CONFIG } from './config';
@@ -39,6 +40,7 @@ class PerformanceLevelScene extends LevelScene {
   private survivalMs = 0;
   private statusText!: Phaser.GameObjects.Text;
   private heightText!: Phaser.GameObjects.Text;
+  private guide!: LevelGuide;
   private finished = false;
 
   public constructor() {
@@ -69,11 +71,7 @@ class PerformanceLevelScene extends LevelScene {
       .setOrigin(0.5, 1)
       .setDisplaySize(config.worker.displayWidth, config.worker.displayHeight)
       .setDepth(1);
-    this.add
-      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
-      .setOrigin(0)
-      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
-      .setDepth(99);
+    this.guide = new LevelGuide(this);
 
     const safetyY = stack.bottomY - stack.safetyLine * stack.visualHeightPx;
     this.add
@@ -105,34 +103,19 @@ class PerformanceLevelScene extends LevelScene {
     }
 
     this.statusText = this.add
-      .text(config.ui.panelX, config.ui.panelY, '', {
+      .text(config.ui.statusX, config.ui.statusY, '', {
         ...HUD_TEXT_STYLE,
         fontSize: '22px',
       })
       .setDepth(100);
     this.heightText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 42, '', {
+      .text(config.ui.statusX, config.ui.statusY + 38, '', {
         ...HUD_TEXT_STYLE,
         color: '#f4bf4f',
       })
       .setDepth(100);
 
     this.createWorkButton();
-    this.add
-      .text(
-        config.button.x,
-        config.button.y + 150,
-        '做工作会减少工作文件\n文件为零时堆积速度会加快',
-        {
-          ...HUD_TEXT_STYLE,
-          fontSize: '16px',
-          color: '#ffe7a8',
-          align: 'center',
-          lineSpacing: 8,
-        },
-      )
-      .setOrigin(0.5)
-      .setDepth(100);
     this.refreshVisuals();
   }
 
@@ -222,6 +205,16 @@ class PerformanceLevelScene extends LevelScene {
         ? '工作文件 0% · 文件为零，堆积加速'
         : `工作文件 ${(normalizedHeight * 100).toFixed(0)}% · 持续增加`,
     );
+    this.guide.setText(this.getGuideText(normalizedHeight, zeroAccelerating));
+  }
+  private getGuideText(normalizedHeight: number, zeroAccelerating: boolean): string {
+    if (zeroAccelerating) {
+      return '文件已清空 · 堆积速度正在加快，继续点击“做工作”';
+    }
+    if (normalizedHeight >= LEVEL_FOUR_CONFIG.stack.safetyLine - 0.12) {
+      return '文件接近安全线 · 立即点击“做工作”';
+    }
+    return '点击右侧“做工作”压低文件堆 · 坚持到 10 秒';
   }
 }
 

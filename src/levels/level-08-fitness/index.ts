@@ -1,4 +1,5 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
+import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_EIGHT_CONFIG } from './config';
@@ -40,6 +41,7 @@ class FitnessLevelScene extends LevelScene {
   private meterFill!: Phaser.GameObjects.Image;
   private statusText!: Phaser.GameObjects.Text;
   private staminaText!: Phaser.GameObjects.Text;
+  private guide!: LevelGuide;
   private dangerVignette!: Phaser.GameObjects.Image;
   private stamina: number = LEVEL_EIGHT_CONFIG.stamina.initial;
   private elapsedMs = 0;
@@ -108,11 +110,7 @@ class FitnessLevelScene extends LevelScene {
       .setDisplaySize(config.layout.armWidth, config.layout.armHeight)
       .setDepth(9);
 
-    this.add
-      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.uiPanel)
-      .setOrigin(0)
-      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
-      .setDepth(99);
+    this.guide = new LevelGuide(this);
     this.add
       .image(config.ui.meterX, config.ui.meterY, ASSET_KEYS.meterFrame)
       .setOrigin(0, 0.5)
@@ -124,25 +122,17 @@ class FitnessLevelScene extends LevelScene {
       .setTint(0x5eead4)
       .setDepth(101);
     this.statusText = this.add
-      .text(config.ui.panelX, config.ui.panelY, '', {
+      .text(config.ui.statusX, config.ui.statusY, '', {
         ...TEXT_STYLE,
         fontSize: '22px',
       })
       .setDepth(102);
     this.staminaText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 42, '', {
+      .text(config.ui.statusX, config.ui.staminaY, '', {
         ...TEXT_STYLE,
         fontSize: '19px',
         color: '#f4bf4f',
       })
-      .setDepth(102);
-    this.add
-      .text(640, 680, '快速点击整个画面补充体力；体力耗尽会让杠铃掉落', {
-        ...TEXT_STYLE,
-        fontSize: '17px',
-        color: '#ffe7a8',
-      })
-      .setOrigin(0.5)
       .setDepth(102);
     this.dangerVignette = this.add
       .image(0, 0, ASSET_KEYS.dangerVignette)
@@ -397,6 +387,20 @@ class FitnessLevelScene extends LevelScene {
     this.staminaText
       .setText(`体力 ${this.stamina.toFixed(0)} / ${config.stamina.max}`)
       .setColor(ratio <= 0.3 ? '#fb8a78' : '#f4bf4f');
+    this.syncGuide(ratio);
+  }
+  private syncGuide(ratio: number): void {
+    const config = LEVEL_EIGHT_CONFIG;
+    const remainingMs = Math.max(0, config.durationMs - this.elapsedMs);
+    if (remainingMs <= 3_000) {
+      this.guide.setText(`最后 ${Math.ceil(remainingMs / 1_000)} 秒 · 快速点击屏幕坚持住`);
+      return;
+    }
+    if (ratio <= 0.3) {
+      this.guide.setText('体力过低 · 快速点击整个画面补充体力');
+      return;
+    }
+    this.guide.setText('快速点击整个画面补充体力 · 坚持到 10 秒');
   }
 }
 
