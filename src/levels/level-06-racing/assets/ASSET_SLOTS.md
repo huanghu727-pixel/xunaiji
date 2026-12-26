@@ -22,13 +22,22 @@
 | 已接入 | `traffic-car` | `level-06-racing:traffic-car` | `traffic-car.png` | 透明静态图，PNG | 68×120 | 中心锚点；碰撞固定约 49×90 | 其他车辆，至少一种；与玩家车颜色轮廓区分 | 黄色紧凑车、蓝灰车窗 | 高 |
 | 已接入 | `finish-line` | `level-06-racing:finish-line` | `finish-line.png` | 静态图，PNG | 480×60 | 中心锚点；接近终点时从上方移向玩家 | 黑白格终点带；不得包含文字 | 双排黑白格纹终点线 | 高 |
 | 已接入 | `collision-flash` | `level-06-racing:collision-flash` | `collision-flash.png` | 透明静态图，PNG | 180×180 | 玩家车辆中心，单次放大淡出 | 撞车瞬间视觉反馈；碰撞本身立即判定失败 | 黄白珊瑚色像素冲击爆点 | 中 |
+| 保留占位 | `bgm-main` | 音频 ID `level-06-racing:bgm-main` | `bgm-main.mp3` | 背景音乐，MP3 | 约 7 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；D 大调黄昏兜风主题，旋律用柔和拨弦音色 | 代码合成占位音 | 中 |
+| 保留占位 | `amb-engine` | 音频 ID `level-06-racing:amb-engine` | `amb-engine.wav` | 环境循环，WAV 或 MP3 | 约 0.5 秒，首尾无缝循环 | 循环；播放速率与音量随车速变化 | 引擎声；只用低次谐波叠成圆润低鸣，车速越高音调越高、声音越大 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-crash` | 音频 ID `level-06-racing:sfx-crash` | `sfx-crash.wav` | 短音效，WAV 或 MP3 | 约 0.7 秒 | 单次触发，不循环 | 撞上其他车辆失败时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-06-racing/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 代码文本与配置
 
 - 比赛用时、车速、赛程进度、超车次数和动态操作引导为代码文本。
 - 当前没有直接显示无翼鸟；本关画面只表现驾驶和车流。
 - 失败结算、重试和顶部 HUD 属于公共流程，不是本关素材。
-- 当前没有可听元素，因此没有引擎或碰撞音频槽位。
 
 ## 本关特殊说明
 
@@ -44,6 +53,6 @@
 
 - 已交付槽位：`bg-main`、`track-banner`、`road`、`lane-mark`、`player-car`、`traffic-car`、`finish-line`、`collision-flash`
 - 已移除底部固定操作说明；关卡引导会根据车流、车速和终点状态更新。
-- 暂缺槽位：无
+- 暂缺槽位：音频槽位 `bgm-main`、`amb-engine`、`sfx-crash` 均为代码合成占位，等待正式音频
 - 与规格不同的文件及原因：`traffic-car.png` 为 68×120，游戏内显示高度仍按配置缩放
 - 需要主负责人决定的事项：无

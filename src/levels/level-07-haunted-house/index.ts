@@ -1,12 +1,14 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
+import { sound } from '../../shared/audio/soundEngine';
 import {
   ASSET_KEYS,
   getRaycastWallFrame,
   prepareLevelAssets,
   prepareRaycastWallFrames,
 } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { HAUNTED_MAP, LEVEL_SEVEN_CONFIG } from './config';
 import {
   drainCourage,
@@ -64,6 +66,8 @@ class HauntedHouseLevelScene extends LevelScene {
   private dangerVignette!: Phaser.GameObjects.Image;
   private lastGhostHitAt = Number.NEGATIVE_INFINITY;
   private finished = false;
+  private stepDistance = 0;
+  private stepCount = 0;
 
   public constructor() {
     super(metadata.id);
@@ -71,6 +75,7 @@ class HauntedHouseLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -86,6 +91,8 @@ class HauntedHouseLevelScene extends LevelScene {
     this.dragStartX = null;
     this.dragStartAngle = 0;
     this.finished = false;
+    this.stepDistance = 0;
+    this.stepCount = 0;
 
     prepareRaycastWallFrames(this, ASSET_KEYS.wallSlice, config.view.rayCount);
     prepareRaycastWallFrames(this, ASSET_KEYS.exitWall, config.view.rayCount);
@@ -152,6 +159,8 @@ class HauntedHouseLevelScene extends LevelScene {
     this.input.on('gameout', this.handlePointerUp, this);
     this.renderView(0);
     this.refreshHud();
+    sound.startLoop(SOUND_SLOTS.ambience);
+    sound.startLoop(SOUND_SLOTS.heartbeat, { volume: 0 });
   }
 
   public update(_time: number, delta: number): void {
@@ -166,6 +175,8 @@ class HauntedHouseLevelScene extends LevelScene {
       Number(this.cursors.left.isDown || this.keyA.isDown);
     this.angle += keyboardTurn * config.player.turnSpeedRadiansPerSecond * deltaSeconds;
 
+    const previousX = this.player.x;
+    const previousY = this.player.y;
     if (this.cursors.up.isDown || this.keyW.isDown) {
       const move = config.player.moveSpeed * deltaSeconds;
       const nextX = this.player.x + Math.cos(this.angle) * move;
@@ -179,7 +190,25 @@ class HauntedHouseLevelScene extends LevelScene {
       }
     }
 
+    // 每走出一段距离响一次脚步，左右脚音高略有交替。
+    this.stepDistance += Math.hypot(
+      this.player.x - previousX,
+      this.player.y - previousY,
+    );
+    if (this.stepDistance >= 0.55) {
+      this.stepDistance = 0;
+      this.stepCount += 1;
+      sound.play(SOUND_SLOTS.step, { rate: this.stepCount % 2 === 0 ? 1 : 0.88 });
+    }
+
     this.ghostPositions = config.ghosts.map((ghost) => getGhostPosition(ghost, this.elapsedMs / 1_000));
+    // 幽灵越近，心跳越响越快。
+    const closestGhost = Math.min(
+      99,
+      ...this.ghostPositions.map((ghost) => getDistance(this.player, ghost)),
+    );
+    const dread = Phaser.Math.Clamp((3 - closestGhost) / 2.2, 0, 1);
+    sound.setLoop(SOUND_SLOTS.heartbeat, { volume: dread, rate: 0.9 + dread * 0.7 });
     this.courage = drainCourage(this.courage, config.courage.drainPerSecond * deltaSeconds);
     this.handleGhostCollisions();
     this.renderView(this.elapsedMs);
@@ -206,6 +235,8 @@ class HauntedHouseLevelScene extends LevelScene {
     this.input.off('pointermove', this.handlePointerMove, this);
     this.input.off('pointerup', this.handlePointerUp, this);
     this.input.off('gameout', this.handlePointerUp, this);
+    sound.stopLoop(SOUND_SLOTS.ambience);
+    sound.stopLoop(SOUND_SLOTS.heartbeat);
   }
 
   private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
@@ -243,6 +274,7 @@ class HauntedHouseLevelScene extends LevelScene {
     }
     this.lastGhostHitAt = this.time.now;
     this.courage = drainCourage(this.courage, config.courage.ghostDamage);
+    sound.play(SOUND_SLOTS.ghostHit);
     this.dangerVignette.setAlpha(0.85);
     this.time.delayedCall(220, () => {
       if (this.dangerVignette.active) {

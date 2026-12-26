@@ -1,7 +1,11 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
+import { getCountdownTick } from '../../shared/audio/countdown';
+import { FLOW_SOUND_SLOTS } from '../../shared/audio/flowSounds';
+import { sound } from '../../shared/audio/soundEngine';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_EIGHT_CONFIG } from './config';
 import {
   advanceStamina,
@@ -50,6 +54,7 @@ class FitnessLevelScene extends LevelScene {
   private sweatAccumulatorMs = 0;
   private sweatIndex = 0;
   private finished = false;
+  private lastCountdownSecond: number | null = null;
 
   public constructor() {
     super(metadata.id);
@@ -57,6 +62,7 @@ class FitnessLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -68,6 +74,7 @@ class FitnessLevelScene extends LevelScene {
     this.sweatAccumulatorMs = 0;
     this.sweatIndex = 0;
     this.finished = false;
+    this.lastCountdownSecond = null;
 
     this.cameras.main.setBackgroundColor('#151221');
     this.add
@@ -142,6 +149,8 @@ class FitnessLevelScene extends LevelScene {
       .setDepth(90);
 
     this.input.on('pointerdown', this.handlePointerDown, this);
+    sound.startLoop(SOUND_SLOTS.bgm);
+    sound.startLoop(SOUND_SLOTS.heartbeat, { volume: 0 });
     this.updateVisuals();
     this.refresh();
   }
@@ -159,6 +168,20 @@ class FitnessLevelScene extends LevelScene {
     }
 
     this.stamina = advanceStamina(this.stamina, delta, config.stamina.drainPerSecond);
+    // 体力越低心跳越响越快；最后三秒加入倒计时提示。
+    const strain = getStrainLevel(this.stamina, config.stamina.max);
+    sound.setLoop(SOUND_SLOTS.heartbeat, {
+      volume: Phaser.Math.Clamp((strain - 0.45) / 0.55, 0, 1),
+      rate: 0.9 + strain * 0.6,
+    });
+    const tick = getCountdownTick(
+      config.durationMs - this.elapsedMs,
+      this.lastCountdownSecond,
+    );
+    this.lastCountdownSecond = tick.second;
+    if (tick.play) {
+      sound.play(FLOW_SOUND_SLOTS.countdownTick);
+    }
     this.liftPulse = Math.max(0, this.liftPulse - (delta / 1_000) * 4.5);
     this.sweatAccumulatorMs += delta;
     this.updateVisuals();
@@ -171,6 +194,8 @@ class FitnessLevelScene extends LevelScene {
 
   protected teardownLevel(): void {
     this.input.off('pointerdown', this.handlePointerDown, this);
+    sound.stopLoop(SOUND_SLOTS.bgm);
+    sound.stopLoop(SOUND_SLOTS.heartbeat);
   }
 
   private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
@@ -184,6 +209,8 @@ class FitnessLevelScene extends LevelScene {
     this.lastClickAt = this.time.now;
     this.stamina = restoreStamina(this.stamina, config.clickGain, config.max);
     this.liftPulse = 1;
+    // 体力越足，发力声越轻快。
+    sound.play(SOUND_SLOTS.lift, { rate: 0.9 + (this.stamina / config.max) * 0.3 });
     const burst = this.add
       .image(pointer.worldX, pointer.worldY, ASSET_KEYS.clickBurst)
       .setDisplaySize(160, 160)
@@ -330,6 +357,7 @@ class FitnessLevelScene extends LevelScene {
     }
     this.finished = true;
     this.input.off('pointerdown', this.handlePointerDown, this);
+    sound.play(SOUND_SLOTS.drop);
     this.dumbbellGhost.setVisible(false);
     this.cameras.main.shake(180, 0.006);
     this.tweens.add({

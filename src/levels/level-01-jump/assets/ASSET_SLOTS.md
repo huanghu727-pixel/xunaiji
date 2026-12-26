@@ -21,6 +21,18 @@
 | 已接入 | `goal-flag` | `level-01-jump:goal-flag` | `goal-flag.png` | 透明背景静态图，PNG | 90×160 | 中心横向、底边贴地；固定显示尺寸 | 高障碍右侧的理论终点小旗。不要画成看起来可以轻易到达；仅表现旗与底座 | 灰白旗杆、砖红旗面、石块底座 | 中 |
 | 已接入 | `ui-scar` | `level-01-jump:ui-scar` | `ui-scar.png` | 透明背景静态图，PNG | 24×24 | 中心锚点；HUD 中固定 24×24，三枚横排 | 伤痕计数图标；第三枚点亮时立即结算，跳跃能力达到 10 才允许出现“跳过”。不要依赖轮廓决定计数 | 米白描边、珊瑚红叉号 | 中 |
 | 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG/WebP | 共享库统一；本关显示尺寸 80×88 | 中心锚点；物理体固定 44×64，脚底与显示底边对齐 | 无翼鸟主角。本关仅需朝右和翻转朝左的待机轮廓；受伤通过统一受击 tint 表现，不另定稿角色 | `src/shared/assets/placeholder/wingless-bird-idle.png` 精细共享占位；正式形象仍未定稿 | 高（共享库） |
+| 保留占位 | `bgm-main` | 音频 ID `level-01-jump:bgm-main` | `bgm-main.mp3` | 背景音乐，MP3 | 约 8 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；轻快明亮 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-jump` | 音频 ID `level-01-jump:sfx-jump` | `sfx-jump.wav` | 短音效，WAV 或 MP3 | 约 0.2 秒 | 单次触发，不循环 | 每次起跳播放；音高随跳跃能力升高 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-land` | 音频 ID `level-01-jump:sfx-land` | `sfx-land.wav` | 短音效，WAV 或 MP3 | 约 0.1 秒 | 单次触发，不循环 | 落地瞬间播放；音量随下落速度变化 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-step-up` | 音频 ID `level-01-jump:sfx-step-up` | `sfx-step-up.wav` | 短音效，WAV 或 MP3 | 约 0.6 秒 | 单次触发，不循环 | 跳跃能力每升一级播放一次 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-wall-hit` | 音频 ID `level-01-jump:sfx-wall-hit` | `sfx-wall-hit.wav` | 短音效，WAV 或 MP3 | 约 0.3 秒 | 单次触发，不循环 | 撞上高墙并留下伤痕时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-01-jump/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 代码文本与流程 UI
 
@@ -36,7 +48,6 @@
 - 伤痕达到 3 时立即失败；跳跃能力达到 10 时失败页显示“重试”和“跳过”，否则只显示“重试”。
 - 背景、地面、障碍物、小旗和 HUD 图标分开交付；不要把可交互对象烘焙进背景。
 - 共享无翼鸟继续使用统一占位，等待后续共享素材库定稿；本关不单独定稿新的正式鸟形象。
-- 本关当前没有可听元素，因此没有音频槽位。以后新增 BGM、跳跃、撞击、伤痕或失败音效时，应先登记并集中接入素材模块。
 - 交付顺序建议：`bg-main`、`platform-ground`、两个障碍物、`goal-flag`、`ui-scar`。
 - 关卡进入后不再显示常驻提示面板；底部引导条根据玩家位置依次提示移动、跳跃练习、高墙风险和能力上限。
 - 顶部状态 HUD 不使用独立底图，只显示跳跃能力、练习进度和伤痕。
@@ -44,6 +55,6 @@
 ## 交付回执（队友或接入 AI 填写）
 
 - 已交付槽位：`bg-main`、`platform-ground`、`obstacle-low`、`obstacle-high`、`goal-flag`、`ui-scar`
-- 暂缺槽位：`player-shared-idle` 继续使用共享占位，等待共享素材库定稿
+- 暂缺槽位：`player-shared-idle` 继续使用共享占位，等待共享素材库定稿；音频槽位 `bgm-main`、`sfx-jump`、`sfx-land`、`sfx-step-up`、`sfx-wall-hit` 均为代码合成占位，等待正式音频
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：共享无翼鸟最终尺寸、动画状态和画风定稿

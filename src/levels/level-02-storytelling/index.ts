@@ -1,6 +1,8 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
+import { sound } from '../../shared/audio/soundEngine';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_TWO_CONFIG } from './config';
 import { STORY_CONTENT, type StoryOptionContent } from './content';
 import {
@@ -50,6 +52,7 @@ class StorytellingLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -83,6 +86,7 @@ class StorytellingLevelScene extends LevelScene {
     } else {
       this.showStory();
     }
+    sound.startLoop(SOUND_SLOTS.bgm);
   }
 
   private createHud(): void {
@@ -175,6 +179,7 @@ class StorytellingLevelScene extends LevelScene {
   }
 
   private showStory(): void {
+    sound.play(SOUND_SLOTS.pageOpen);
     const config = LEVEL_TWO_CONFIG;
     this.remainingStorySeconds = config.story.displayDurationMs / config.story.countdownIntervalMs;
     const container = this.add.container(0, 0).setDepth(10);
@@ -241,6 +246,9 @@ class StorytellingLevelScene extends LevelScene {
       loop: true,
       callback: () => {
         this.remainingStorySeconds = Math.max(0, this.remainingStorySeconds - 1);
+        if (this.remainingStorySeconds > 0) {
+          sound.play(SOUND_SLOTS.tick);
+        }
         this.syncGuide();
       },
     });
@@ -250,6 +258,7 @@ class StorytellingLevelScene extends LevelScene {
   }
 
   private showQuestion(): void {
+    sound.play(SOUND_SLOTS.pageTurn);
     this.countdownEvent?.remove(false);
     this.countdownEvent = null;
     this.storyContainer?.destroy(true);
@@ -344,6 +353,7 @@ class StorytellingLevelScene extends LevelScene {
     status.setText('已尝试').setColor('#ffd0c8');
     zone.disableInteractive();
     this.player.setTint(0xff8a78);
+    sound.play(SOUND_SLOTS.wrong);
     this.refreshHud();
     this.syncGuide();
 
@@ -397,6 +407,10 @@ class StorytellingLevelScene extends LevelScene {
     if (this.guideDetailText.text !== guideText) {
       this.guideDetailText.setText(guideText);
     }
+  }
+
+  protected teardownLevel(): void {
+    sound.stopLoop(SOUND_SLOTS.bgm);
   }
 
   private getGuideText(

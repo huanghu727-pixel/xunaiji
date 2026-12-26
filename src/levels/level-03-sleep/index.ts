@@ -1,11 +1,15 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
+import { getCountdownTick } from '../../shared/audio/countdown';
+import { FLOW_SOUND_SLOTS } from '../../shared/audio/flowSounds';
+import { sound } from '../../shared/audio/soundEngine';
 import {
   ASSET_KEYS,
   EYE_STATE_FRAME_COUNT,
   prepareLevelAssets,
 } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_THREE_CONFIG } from './config';
 import {
   canSkipSleepAttempt,
@@ -41,6 +45,8 @@ class SleepLevelScene extends LevelScene {
   private elapsedMs = 0;
   private lastClickAt = Number.NEGATIVE_INFINITY;
   private finished = false;
+  private lastStage = 0;
+  private lastCountdownSecond: number | null = null;
 
   public constructor() {
     super(metadata.id);
@@ -48,6 +54,7 @@ class SleepLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -55,6 +62,8 @@ class SleepLevelScene extends LevelScene {
     this.elapsedMs = 0;
     this.lastClickAt = Number.NEGATIVE_INFINITY;
     this.finished = false;
+    this.lastStage = 0;
+    this.lastCountdownSecond = null;
 
     const config = LEVEL_THREE_CONFIG;
     const eye = config.eye;
@@ -107,6 +116,8 @@ class SleepLevelScene extends LevelScene {
       .setScrollFactor(0);
 
     this.input.on('pointerdown', this.handlePointerDown, this);
+    sound.startLoop(SOUND_SLOTS.bgm);
+    sound.startLoop(SOUND_SLOTS.heartbeat, { volume: 0 });
     this.updateVisuals();
   }
 
@@ -126,6 +137,21 @@ class SleepLevelScene extends LevelScene {
     }
     this.updateVisuals();
 
+    // 眼皮越沉，心跳越响越快；最后三秒加入倒计时提示。
+    const drowsiness = Phaser.Math.Clamp((this.closure - 0.4) / 0.6, 0, 1);
+    sound.setLoop(SOUND_SLOTS.heartbeat, {
+      volume: drowsiness,
+      rate: 0.85 + this.closure * 0.6,
+    });
+    const tick = getCountdownTick(
+      config.targetHoldMs - this.elapsedMs,
+      this.lastCountdownSecond,
+    );
+    this.lastCountdownSecond = tick.second;
+    if (tick.play) {
+      sound.play(FLOW_SOUND_SLOTS.countdownTick);
+    }
+
     if (this.closure >= 1) {
       this.finishAttempt();
     }
@@ -133,6 +159,8 @@ class SleepLevelScene extends LevelScene {
 
   protected teardownLevel(): void {
     this.input.off('pointerdown', this.handlePointerDown, this);
+    sound.stopLoop(SOUND_SLOTS.bgm);
+    sound.stopLoop(SOUND_SLOTS.heartbeat);
   }
 
   private readonly handlePointerDown = (_pointer: Phaser.Input.Pointer): void => {
@@ -145,6 +173,8 @@ class SleepLevelScene extends LevelScene {
     }
     this.lastClickAt = this.time.now;
     this.closure = Math.max(0, this.closure - config.clickRelief);
+    // 眼皮越沉，撑开时的声音越低沉。
+    sound.play(SOUND_SLOTS.eyePop, { rate: 1.3 - this.closure * 0.5 });
     this.showClickBurst();
     this.updateVisuals();
   };
@@ -168,6 +198,10 @@ class SleepLevelScene extends LevelScene {
   private updateVisuals(): void {
     const config = LEVEL_THREE_CONFIG;
     const stage = getSleepStage(this.elapsedMs, config.closure);
+    if (stage > this.lastStage) {
+      this.lastStage = stage;
+      sound.play(SOUND_SLOTS.yawn);
+    }
     this.eyeSprite.setFrame(getEyeFrameIndex(this.closure, EYE_STATE_FRAME_COUNT));
     this.darkCircle.setAlpha(getDarkCircleAlpha(stage, config.closure.maxStage));
     this.darkCircle.setScale(1 + stage * 0.018);
@@ -186,6 +220,7 @@ class SleepLevelScene extends LevelScene {
     }
     this.finished = true;
     this.input.off('pointerdown', this.handlePointerDown, this);
+    sound.play(SOUND_SLOTS.fallAsleep);
     const targetSeconds = (LEVEL_THREE_CONFIG.targetHoldMs / 1_000).toFixed(0);
     const reachedSkipThreshold = canSkipSleepAttempt(
       this.elapsedMs,

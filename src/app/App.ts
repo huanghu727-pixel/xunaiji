@@ -12,7 +12,11 @@ import type {
 import { levelSceneKey } from '../game/contracts';
 import { createGame } from '../game/createGame';
 import { resolveFailureActions } from '../game/failurePolicy';
-import type { ProgressStore } from '../services/ProgressStore';
+import { loadMutedPreference, saveMutedPreference } from '../shared/audio/audioPreferences';
+import { FLOW_SOUND_SLOTS, registerFlowSounds } from '../shared/audio/flowSounds';
+import { sound } from '../shared/audio/soundEngine';
+import type { ProgressStore, StorageLike } from '../services/ProgressStore';
+import { createAudioRoot, createAudioToggle, type AudioToggle } from '../ui/AudioToggle';
 import { el } from '../ui/dom';
 import { renderHud } from '../ui/Hud';
 import {
@@ -63,6 +67,8 @@ export class App {
   private afterVideoSequence: (() => void) | null = null;
   private state: ScreenState = 'title';
   private sessionCounter = 0;
+  private audioStorage: StorageLike | null = null;
+  private audioToggle: AudioToggle | null = null;
 
   public constructor(
     root: HTMLElement,
@@ -82,6 +88,7 @@ export class App {
     frame.append(this.gameRoot, this.hudRoot, this.screenRoot);
 
     root.replaceChildren(frame);
+    this.setupAudio(frame);
 
     const devLevelId = import.meta.env.DEV
       ? new URLSearchParams(window.location.search).get('level')
@@ -98,12 +105,55 @@ export class App {
     }
   }
 
+  private setupAudio(frame: HTMLElement): void {
+    registerFlowSounds();
+    try {
+      this.audioStorage = window.localStorage;
+    } catch {
+      // Some privacy settings disable localStorage entirely.
+    }
+    sound.setMuted(loadMutedPreference(this.audioStorage));
+    sound.installUnlockListeners();
+
+    const audioRoot = createAudioRoot();
+    frame.append(audioRoot);
+    this.audioToggle = createAudioToggle(audioRoot, {
+      muted: sound.isMuted(),
+      onToggle: () => this.toggleMuted(),
+    });
+
+    // 所有流程按钮共用一次点击音，按钮本身不需要知道声音系统。
+    frame.addEventListener('click', (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('button')) {
+        sound.play(FLOW_SOUND_SLOTS.uiClick);
+      }
+    });
+    window.addEventListener('keydown', (event) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (event.key === 'm' || event.key === 'M') {
+        this.toggleMuted();
+      }
+    });
+  }
+
+  private toggleMuted(): void {
+    const muted = !sound.isMuted();
+    sound.setMuted(muted);
+    saveMutedPreference(this.audioStorage, muted);
+    this.videoStage?.setMuted(muted);
+    this.audioToggle?.setMuted(muted);
+  }
+
   private showTitle(): void {
     this.clearVideoSequence();
     this.leaveLevel();
     this.clearVideo();
     this.state = 'title';
     this.setGameVisible(false);
+    sound.play(FLOW_SOUND_SLOTS.titleAppear);
 
     const hasLevels = this.levels.length > 0;
     const completedCurrentLevels = this.levels.filter((level) =>
@@ -168,6 +218,7 @@ export class App {
       this.handleVideoFinished(kind, reason);
     });
     this.videoStage = stage;
+    stage.setMuted(sound.isMuted());
     this.screenRoot.hidden = false;
     this.screenRoot.replaceChildren(stage.element);
     stage.start();
@@ -286,6 +337,7 @@ export class App {
     this.state = 'level-complete';
     this.stopRunningScene();
     this.setGameVisible(false);
+    sound.play(FLOW_SOUND_SLOTS.levelComplete);
     this.screenRoot.hidden = false;
 
     renderLevelCompleteScreen(this.screenRoot, {
@@ -315,6 +367,7 @@ export class App {
     this.stopRunningScene();
     this.hudRoot.hidden = true;
     this.screenRoot.hidden = false;
+    sound.play(FLOW_SOUND_SLOTS.levelFail);
     renderLevelFailureScreen(this.screenRoot, {
       title: failure.title ?? '闯关失败',
       message: failure.message,
@@ -439,6 +492,7 @@ export class App {
     this.clearVideo();
     this.state = 'ending';
     this.setGameVisible(false);
+    sound.play(FLOW_SOUND_SLOTS.ending);
 
     const totalBestTimeMs = this.levels.reduce(
       (sum, level) => sum + (this.progress.getBestTimeMs(level.metadata.id) ?? 0),
@@ -466,6 +520,8 @@ export class App {
     this.failedCanSkip = false;
     this.completedSession = null;
     this.stopRunningScene();
+    // 关卡的音乐与环境循环统一在这里收尾，避免残留到视频或标题页。
+    sound.stopLoops();
   }
 
   private stopRunningScene(): void {

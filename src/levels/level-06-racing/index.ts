@@ -1,7 +1,9 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
+import { sound } from '../../shared/audio/soundEngine';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_SIX_CONFIG } from './config';
 import {
   advanceRaceProgress,
@@ -63,6 +65,7 @@ class RacingLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -136,6 +139,8 @@ class RacingLevelScene extends LevelScene {
     this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
 
     this.refresh();
+    sound.startLoop(SOUND_SLOTS.bgm);
+    sound.startLoop(SOUND_SLOTS.engine, { volume: 0.5, rate: 0.75 });
   }
 
   public update(_time: number, delta: number): void {
@@ -177,6 +182,11 @@ class RacingLevelScene extends LevelScene {
 
     const accelerating = this.cursors.up.isDown || this.keyW.isDown;
     this.speed = advanceRaceSpeed(this.speed, accelerating, delta, config.speed);
+    // 车速越高，引擎音调越高、音量越大。
+    sound.setLoop(SOUND_SLOTS.engine, {
+      volume: 0.55 + speedRatio * 0.45,
+      rate: 0.75 + speedRatio * 0.85,
+    });
     this.progress = advanceRaceProgress(this.progress, this.speed, delta);
 
     this.laneMarks.forEach((mark) => {
@@ -274,6 +284,7 @@ class RacingLevelScene extends LevelScene {
     });
     if (hit) {
       this.finished = true;
+      sound.play(SOUND_SLOTS.crash);
       this.failLevel({
         title: '发生碰撞',
         message: '撞上了其他车辆，本关挑战失败。',
@@ -281,6 +292,11 @@ class RacingLevelScene extends LevelScene {
         allowRetry: true,
       });
     }
+  }
+
+  protected teardownLevel(): void {
+    sound.stopLoop(SOUND_SLOTS.bgm);
+    sound.stopLoop(SOUND_SLOTS.engine);
   }
 
   private refresh(): void {

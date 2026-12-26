@@ -99,6 +99,15 @@ Phaser 刻意锁定在成熟的 `3.x`，不要因为 npm 上存在更高主版�
 
 仅在 `npm run dev` 下，可在地址后加 `?level=level-02-forest` 直接打开指定关卡，便于反复调试。生产构建不读取该参数。开发直达仍会沿用正常通关记录与后续流程。
 
+### 声音
+
+- 全局只有一个声音总线 `src/shared/audio/soundEngine.ts`。关卡与流程层只通过稳定槽位 ID 调用；正式音频文件存在时优先播放，缺失或加载失败时回退到代码合成占位音，任何失败都只静默忽略，不阻断玩法。
+- 关卡声音的槽位、占位合成与正式文件映射集中在各关 `assets/soundSlots.ts`；流程与界面共用声音在 `src/shared/audio/flowSounds.ts`。清单见各关 `assets/ASSET_SLOTS.md` 与 `src/shared/audio/ASSET_SLOTS.md`。
+- 浏览器要求用户手势后才能出声：音频上下文在第一次点击或按键时创建，此前的请求被静默忽略。
+- 离开关卡、进入视频或回到标题时，流程层统一停止所有循环音乐与环境音。
+- 右下角“声音：开 / 关”按钮（或 M 键）是全局开关，同时控制音效、音乐和视频原声；偏好保存在 `localStorage` 的 `xunaiji.audio.v1`。启动片头本身没有音轨，始终静音。
+- 当前只有开/关，没有分音量设置。
+
 ## 6. 代码地图
 
 ```text
@@ -117,6 +126,14 @@ src/
     ASSET_SLOTS.md         共享角色稳定槽位与替换规则
     placeholder/           当前共享占位图
     final/                 经确认的共享正式素材
+  shared/audio/
+    soundEngine.ts         全局声音总线：槽位登记、播放、循环、静音与手势解锁
+    synth.ts               纯函数合成工具，生成占位音效与占位音乐
+    flowSounds.ts          流程与界面共用声音槽位
+    countdown.ts           最后三秒倒计时提示的纯函数
+    audioPreferences.ts    静音偏好读写
+    ASSET_SLOTS.md         共用声音槽位与替换规则
+    final/                 经确认的共用正式音频
   levels/
     loadLevels.ts          Vite 自动发现关卡
     validateLevels.ts      启动时校验 id、order、导出结构
@@ -127,6 +144,7 @@ src/
     VideoStage.ts          原生 video 播放、跳过、自动播放受限和缺失兜底
     views.ts               标题、结束、启动错误页面
     Hud.ts                 关卡顶部信息与操作
+    AudioToggle.ts         右下角全局声音开关
     dom.ts / format.ts     小型 DOM 与时间格式化工具
   styles.css               所有页面、HUD 与响应式样式
 public/
@@ -138,7 +156,7 @@ public/
   media/outro.mp4          正式结尾 CG
 art-delivery/              队友交付的素材缓存区；只保留说明文件在 Git 中
 tests/
-  unit/                    ProgressStore 与关卡校验
+  unit/                    ProgressStore、关卡校验、声音合成、声音总线与槽位一致性
   e2e/game-flow.spec.ts    浏览器完整流程
 scripts/run-e2e.mjs        启动 Vite 预览并运行 Playwright
 docs/
@@ -193,7 +211,8 @@ src/levels/level-xx-name/
   assets/
     ASSET_SLOTS.md         给队友看的素材清单与交付规格
     assetCatalog.ts        素材槽位 ID、Phaser key、当前素材加载入口
-    placeholderAssets.ts   代码绘制的占位图、静音或简化占位音效
+    placeholderAssets.ts   代码绘制的占位图
+    soundSlots.ts          可听槽位 ID、占位合成与正式音频映射
     final/                 素材接入后存放经网页优化的正式文件
 ```
 
@@ -205,6 +224,7 @@ src/levels/level-xx-name/
 - 背景图只画环境，不把角色、可交互机关、危险物或必须独立运动的前景烘焙进去；这些内容使用独立槽位。需要视差或前景遮挡时拆成独立图层。
 - 角色与物体先以静态图为主；确实需要动画时，在清单里写明帧数、单帧尺寸、排列方式、帧率、是否循环以及触发状态，格式统一为横向 spritesheet，避免交付后才临时约定。
 - 音频同样通过槽位管理：背景音乐、环境循环、角色动作、拾取、机关、胜负等分别列槽位，并写明循环、触发时机和大致时长。占位阶段可以静音或使用简单合成音，但不能让缺少音频阻断玩法。
+- 可听槽位集中在各关 `assets/soundSlots.ts`：导出 `SOUND_SLOTS` 稳定 ID 与 `LEVEL_SOUNDS` 定义，占位合成和正式音频的 `fileUrl` 映射都在其中；玩法只调用 `sound.play`、`sound.startLoop`、`sound.setLoop`、`sound.stopLoop`。流程与界面共用声音在 `src/shared/audio/flowSounds.ts`。
 - 不是每个槽位都要一次交付。正式素材缺失时继续使用对应占位，其余已交付槽位照常接入；清单记录状态。
 - 正式接入素材前必须由主负责人或接入 AI 核对文件是否存在、尺寸/帧数/格式是否符合清单。若为了使用新素材必须改变玩法或布局，先列明影响并征得主负责人同意。
 
@@ -274,7 +294,7 @@ npm run test:e2e
 - 正式故事、标题页文案和关卡内容。
 - 手机触屏操作、手柄支持与无障碍输入替代。
 - 关卡选择地图、章节、解锁条件、成就、排行榜、云存档。
-- 暂停菜单、设置页、音量/画质设置、全屏按钮、键位自定义。
+- 暂停菜单、设置页、分音量/画质设置、全屏按钮、键位自定义（声音目前只有全局开/关）。
 - 片头片尾字幕、多语言、预加载进度条和后台预取策略。
 - 对超大视频的流媒体分段或 CDN 策略。
 - 视觉回归基线、跨浏览器矩阵和自动部署流水线。

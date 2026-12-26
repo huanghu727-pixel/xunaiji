@@ -1,5 +1,7 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
+import { sound } from '../../shared/audio/soundEngine';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 
 // 复制整个 _template 文件夹并改成 level-02-your-topic 后，修改这里的 id。
 // id 必须与文件夹名完全一致；order 决定它在流程中的位置。
@@ -15,6 +17,10 @@ export const metadata: LevelMetadata = {
 class TemplateLevelScene extends LevelScene {
   public constructor() {
     super(metadata.id);
+  }
+
+  protected preloadLevel(): void {
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -53,8 +59,18 @@ class TemplateLevelScene extends LevelScene {
       })
       .setOrigin(0.5);
 
-    button.on('pointerdown', () => this.completeLevel());
-    this.input.keyboard?.once('keydown-ENTER', () => this.completeLevel());
+    button.on('pointerdown', () => {
+      sound.play(SOUND_SLOTS.complete);
+      this.completeLevel();
+    });
+    this.input.keyboard?.once('keydown-ENTER', () => {
+      sound.play(SOUND_SLOTS.complete);
+      this.completeLevel();
+    });
+  }
+
+  protected teardownLevel(): void {
+    // 本关若有循环音乐或环境音，在这里停止。
   }
 }
 

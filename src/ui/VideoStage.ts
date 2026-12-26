@@ -22,6 +22,8 @@ export class VideoStage {
   private settled = false;
   private destroyed = false;
   private action: 'play' | 'continue' = 'play';
+  private readonly mutedByDefault: boolean;
+  private mutedByUser = false;
 
   public constructor(
     kind: VideoStageKind,
@@ -43,7 +45,8 @@ export class VideoStage {
     this.video.className = 'story-video';
     this.video.preload = 'auto';
     this.video.playsInline = true;
-    this.video.muted = kind === 'intro';
+    this.mutedByDefault = kind === 'intro';
+    this.video.muted = this.mutedByDefault;
     this.video.defaultMuted = this.video.muted;
     this.video.setAttribute('aria-label', `${cue.label}动画：${cue.title}`);
     this.video.addEventListener('playing', this.handlePlaying);
@@ -83,6 +86,12 @@ export class VideoStage {
     this.cover.append(this.loader, this.message);
     frame.append(this.video, this.cover);
     this.element.append(topbar, frame);
+  }
+
+  /** 跟随全局声音开关；启动片头本身没有音轨，始终静音。 */
+  public setMuted(muted: boolean): void {
+    this.mutedByUser = muted;
+    this.video.muted = this.mutedByDefault || this.mutedByUser;
   }
 
   public start(): void {

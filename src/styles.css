@@ -1442,3 +1442,25 @@ button:focus-visible {
   font-size: 0.72rem;
   letter-spacing: 0.12em;
 }
+
+/* ---------- Sound toggle ---------- */
+
+.audio-root {
+  position: absolute;
+  right: clamp(0.7rem, 1.4vw, 1.2rem);
+  bottom: clamp(0.7rem, 1.4vw, 1.2rem);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.audio-toggle {
+  min-height: 2.1rem;
+  padding: 0.32rem 0.85rem;
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+
+.audio-toggle[data-muted='true'] {
+  color: #b9cada;
+}

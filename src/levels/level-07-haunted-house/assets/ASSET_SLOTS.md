@@ -20,6 +20,17 @@
 | 已接入 | `exit-wall` | `level-07-haunted-house:exit-wall` | `exit-wall.png` | 墙面纹理，PNG | 720×720 | 对应一个墙格；命中出口墙格时替换普通墙面并按 U 坐标采样 | 出口墙高亮纹理；保持复古木框风格但与普通墙明显区分 | 低饱和旧木框内嵌青绿色发光护墙板 | 高 |
 | 已接入 | `ghost` | `level-07-haunted-house:ghost` | `ghost.png` | 透明静态图，PNG | 180×220 | 中心锚点；按距离投影缩放；碰撞半径独立 | 巡逻幽灵立绘 | 白色经典幽灵、黑色眼睛和微笑嘴巴 | 高 |
 | 已接入 | `danger-vignette` | `level-07-haunted-house:danger-vignette` | `danger-vignette.png` | 透明覆盖层，PNG | 1280×720 | 左上角铺满；勇气低或撞鬼时淡入 | 危险提示边框 | 红色边缘遮罩 | 中 |
+| 保留占位 | `amb-main` | 音频 ID `level-07-haunted-house:amb-main` | `amb-main.mp3` | 环境循环，MP3 | 约 16 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；阴森氛围 | 代码合成占位音 | 中 |
+| 保留占位 | `amb-heartbeat` | 音频 ID `level-07-haunted-house:amb-heartbeat` | `amb-heartbeat.wav` | 环境循环，WAV 或 MP3 | 约 1 秒，首尾无缝循环 | 循环；音量与速度随幽灵距离变化 | 幽灵靠近时响起，越近越响越快；远离时静音 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-step` | 音频 ID `level-07-haunted-house:sfx-step` | `sfx-step.wav` | 短音效，WAV 或 MP3 | 约 0.1 秒 | 单次触发，不循环 | 前进时每走一段距离播放一次，左右脚音高略有交替 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-ghost-hit` | 音频 ID `level-07-haunted-house:sfx-ghost-hit` | `sfx-ghost-hit.wav` | 短音效，WAV 或 MP3 | 约 0.6 秒 | 单次触发，不循环 | 被幽灵碰到、扣除勇气时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-07-haunted-house/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 代码文本与配置
 

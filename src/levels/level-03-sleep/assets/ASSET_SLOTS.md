@@ -21,12 +21,23 @@
 | 已接入 | `eye-states` | `level-03-sleep:eye-states` | `eye-states.png` | 横向 spritesheet，PNG | 1008×78；8 帧，单帧 126×78 | 中心锚点，固定在头部眼窝；按闭合进度切换帧 | 从全睁、眯眼到完全闭眼的 8 帧眼睛状态。上下眼皮都绘制在眼裂内部，不再使用矩形眼皮层；不包含黑眼圈 | 8 帧暖白眼白、金棕虹膜和逐步合拢的眼皮 | 高 |
 | 已接入 | `dark-circle` | `level-03-sleep:dark-circle` | `dark-circle.png` | 透明静态图，PNG | 160×100 | 中心锚点；位于眼球后方，尺寸随阶段轻微放大 | 眼周黑眼圈层。透明度由阶段控制，不得烘焙进头部或背景 | 深紫黑眼圈像素层 | 高 |
 | 已接入 | `click-burst` | `level-03-sleep:click-burst` | `click-burst.png` | 透明静态图，PNG | 180×180 | 眼睛中心锚点；单次放大淡出 | 点击撑眼反馈；不要包含文字 | 金色像素光环和放射线 | 中 |
+| 保留占位 | `bgm-main` | 音频 ID `level-03-sleep:bgm-main` | `bgm-main.mp3` | 背景音乐，MP3 | 约 15 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；缓慢的摇篮曲风格 | 代码合成占位音 | 中 |
+| 保留占位 | `amb-heartbeat` | 音频 ID `level-03-sleep:amb-heartbeat` | `amb-heartbeat.wav` | 环境循环，WAV 或 MP3 | 约 1 秒，首尾无缝循环 | 循环；音量与速度随眼皮闭合程度变化 | 眼皮闭合超过四成后逐渐响起，完全闭合前最响 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-eye-pop` | 音频 ID `level-03-sleep:sfx-eye-pop` | `sfx-eye-pop.wav` | 短音效，WAV 或 MP3 | 约 0.1 秒 | 单次触发，不循环 | 每次点击撑开眼皮时播放；音高随闭合程度降低 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-yawn` | 音频 ID `level-03-sleep:sfx-yawn` | `sfx-yawn.wav` | 短音效，WAV 或 MP3 | 约 0.9 秒 | 单次触发，不循环 | 黑眼圈阶段每升一级播放一次 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-fall-asleep` | 音频 ID `level-03-sleep:sfx-fall-asleep` | `sfx-fall-asleep.wav` | 短音效，WAV 或 MP3 | 约 1.1 秒 | 单次触发，不循环 | 眼睛完全闭上、进入失败结算时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-03-sleep/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 代码文本与配置
 
 - 睁眼时间、眼皮闭合百分比、黑眼圈阶段和动态操作引导由代码文本显示，不是图片素材。
 - 顶部关卡名、重新开始和退出属于框架 HUD；失败结算和按钮属于公共流程 UI。
-- 当前没有可听元素，因此没有音频槽位。以后加入呼吸、心跳、眼皮或点击音效时需先登记。
 
 ## 本关特殊说明
 
@@ -42,6 +53,6 @@
 ## 交付回执（队友或接入 AI 填写）
 
 - 已交付槽位：`bg-main`、`bed-base`、`blanket-body`、`eye-states`、`dark-circle`、`click-burst`
-- 暂缺槽位：`player-head-shared` 继续使用共享占位，等待共享素材库定稿
+- 暂缺槽位：`player-head-shared` 继续使用共享占位，等待共享素材库定稿；音频槽位 `bgm-main`、`amb-heartbeat`、`sfx-eye-pop`、`sfx-yawn`、`sfx-fall-asleep` 均为代码合成占位，等待正式音频
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：共享无翼鸟最终头部尺寸、表情和动画状态

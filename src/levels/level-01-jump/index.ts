@@ -1,6 +1,8 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
+import { sound } from '../../shared/audio/soundEngine';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_ONE_CONFIG } from './config';
 import {
   advanceJumpPractice,
@@ -48,6 +50,8 @@ class JumpLevelScene extends LevelScene {
   private movementLockedUntil = 0;
   private nextDamageAllowedAt = 0;
   private failureQueued = false;
+  private wasGrounded = true;
+  private fallSpeed = 0;
 
   public constructor() {
     super(metadata.id);
@@ -55,6 +59,7 @@ class JumpLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -69,6 +74,8 @@ class JumpLevelScene extends LevelScene {
     this.guideStep = 'move';
     this.guideOverrideUntil = 0;
     this.scarIcons = [];
+    this.wasGrounded = true;
+    this.fallSpeed = 0;
 
     const config = LEVEL_ONE_CONFIG;
     const worldWidth = config.worldWidth;
@@ -187,6 +194,7 @@ class JumpLevelScene extends LevelScene {
     this.createGuideBar();
     this.refreshPracticeHud();
     this.syncGuide();
+    sound.startLoop(SOUND_SLOTS.bgm);
   }
 
   public update(time: number): void {
@@ -207,6 +215,18 @@ class JumpLevelScene extends LevelScene {
     const wJumpPressed = Phaser.Input.Keyboard.JustDown(this.keyW);
     const jumpPressed = arrowJumpPressed || wJumpPressed;
     const grounded = body.blocked.down || body.touching.down;
+    if (!grounded) {
+      this.fallSpeed = Math.max(this.fallSpeed, body.velocity.y);
+    } else if (!this.wasGrounded) {
+      // 落地瞬间按下落速度决定音量；刚出生时的轻微下沉不算落地。
+      if (this.fallSpeed > 150) {
+        sound.play(SOUND_SLOTS.land, {
+          volume: Phaser.Math.Clamp(this.fallSpeed / 700, 0.35, 1),
+        });
+      }
+      this.fallSpeed = 0;
+    }
+    this.wasGrounded = grounded;
     if (jumpPressed && grounded) {
       this.practiceJump();
     }
@@ -219,6 +239,10 @@ class JumpLevelScene extends LevelScene {
     if (time >= this.guideOverrideUntil) {
       this.syncGuide();
     }
+  }
+
+  protected teardownLevel(): void {
+    sound.stopLoop(SOUND_SLOTS.bgm);
   }
 
   private addStaticRect(
@@ -238,8 +262,14 @@ class JumpLevelScene extends LevelScene {
       LEVEL_ONE_CONFIG.jumpPractice.maxHeightUnits,
       LEVEL_ONE_CONFIG.jumpPractice.pressesPerUpgrade,
     );
+    const previousHeightUnits = this.jumpHeightUnits;
     this.practicePresses = practice.presses;
     this.jumpHeightUnits = practice.heightUnits;
+    // 跳得越高，起跳音越高；能力升级时再响一声提示。
+    sound.play(SOUND_SLOTS.jump, { rate: 0.88 + this.jumpHeightUnits * 0.035 });
+    if (practice.heightUnits > previousHeightUnits) {
+      sound.play(SOUND_SLOTS.stepUp);
+    }
 
     const gravity = this.physics.world.gravity.y;
     const heightPx = this.jumpHeightUnits * LEVEL_ONE_CONFIG.logicalUnitPx;
@@ -261,6 +291,7 @@ class JumpLevelScene extends LevelScene {
       LEVEL_ONE_CONFIG.damage.requiredScars,
       this.scars + 1,
     );
+    sound.play(SOUND_SLOTS.wallHit);
     this.player.setVelocity(
       LEVEL_ONE_CONFIG.damage.knockbackX,
       LEVEL_ONE_CONFIG.damage.knockbackY,

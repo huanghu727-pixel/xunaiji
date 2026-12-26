@@ -20,13 +20,24 @@
 | 已接入 | `option-card` | `level-02-storytelling:option-card` | `option-card.png` | 静态图，PNG | 380×130 | 中心锚点；四张卡复用同一素材，点击区固定为 380×130 | 四个选项的统一底卡。正常、悬停和已尝试状态由代码 tint/透明度表现；不烘焙文字 | 深木框、暖纸内页、琥珀左标和砖红侧饰 | 高 |
 | 已接入 | `ui-scar` | `level-02-storytelling:ui-scar` | `ui-scar.png` | 透明静态图，PNG | 24×24 | 中心锚点，HUD 中固定 24×24，四枚横排 | 四个选项尝试对应的伤痕计数图标，视觉逻辑与第一关保持一致 | 暖色描边、珊瑚红叉号 | 中 |
 | 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG | 共享库统一；本关显示 80×88 | 中心锚点，位置固定在画面右侧；受伤使用统一 tint | 无翼鸟主角，不重新定稿物种外观。正式共享素材到位后由共享库统一替换 | `shared/assets/placeholder/wingless-bird-idle.png` 精细共享占位 | 高（共享库） |
+| 保留占位 | `bgm-main` | 音频 ID `level-02-storytelling:bgm-main` | `bgm-main.mp3` | 背景音乐，MP3 | 约 11 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；八音盒风格 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-page-open` | 音频 ID `level-02-storytelling:sfx-page-open` | `sfx-page-open.wav` | 短音效，WAV 或 MP3 | 约 0.4 秒 | 单次触发，不循环 | 故事书翻开时播放 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-tick` | 音频 ID `level-02-storytelling:sfx-tick` | `sfx-tick.wav` | 短音效，WAV 或 MP3 | 约 0.1 秒 | 单次触发，不循环 | 故事阅读倒计时每秒播放一次 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-page-turn` | 音频 ID `level-02-storytelling:sfx-page-turn` | `sfx-page-turn.wav` | 短音效，WAV 或 MP3 | 约 0.3 秒 | 单次触发，不循环 | 切换到答题卡时播放 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-wrong` | 音频 ID `level-02-storytelling:sfx-wrong` | `sfx-wrong.wav` | 短音效，WAV 或 MP3 | 约 0.4 秒 | 单次触发，不循环 | 选中一个选项并留下伤痕时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-02-storytelling/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 代码文本与配置
 
 - 故事标题、占位段落、题目和四个选项位于 `content.ts`，是独立可替换内容配置，不是图片素材。
 - 倒计时、伤痕数字、尝试进度和动态操作引导均为代码文本，不依赖独立提示面板素材。
 - 顶部关卡名、重新开始、退出本关属于框架 HUD；失败结算和“重试/跳过”按钮属于公共流程 UI，不是本关素材。
-- 当前没有可听元素，因此没有音频槽位。以后增加翻书、倒计时、点击、伤痕或失败音效时，应先登记槽位并集中接入素材模块。
 
 ## 本关特殊说明
 
@@ -42,6 +53,6 @@
 ## 交付回执（队友或接入 AI 填写）
 
 - 已交付槽位：`bg-main`、`story-book`、`question-card`、`option-card`、`ui-scar`
-- 暂缺槽位：`player-shared-idle` 继续使用共享占位，等待共享素材库定稿
+- 暂缺槽位：`player-shared-idle` 继续使用共享占位，等待共享素材库定稿；音频槽位 `bgm-main`、`sfx-page-open`、`sfx-tick`、`sfx-page-turn`、`sfx-wrong` 均为代码合成占位，等待正式音频
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：正式故事文本与插图、共享无翼鸟最终尺寸和动画状态

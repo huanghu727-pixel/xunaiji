@@ -1,7 +1,11 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
+import { getCountdownTick } from '../../shared/audio/countdown';
+import { FLOW_SOUND_SLOTS } from '../../shared/audio/flowSounds';
+import { sound } from '../../shared/audio/soundEngine';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_FOUR_CONFIG } from './config';
 import {
   advanceSurvivalHold,
@@ -42,6 +46,8 @@ class PerformanceLevelScene extends LevelScene {
   private heightText!: Phaser.GameObjects.Text;
   private guide!: LevelGuide;
   private finished = false;
+  private nextWarningAt = 0;
+  private lastCountdownSecond: number | null = null;
 
   public constructor() {
     super(metadata.id);
@@ -49,6 +55,7 @@ class PerformanceLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -56,6 +63,8 @@ class PerformanceLevelScene extends LevelScene {
     this.survivalMs = 0;
     this.sheets = [];
     this.finished = false;
+    this.nextWarningAt = 0;
+    this.lastCountdownSecond = null;
 
     const config = LEVEL_FOUR_CONFIG;
     const stack = config.stack;
@@ -117,9 +126,10 @@ class PerformanceLevelScene extends LevelScene {
 
     this.createWorkButton();
     this.refreshVisuals();
+    sound.startLoop(SOUND_SLOTS.bgm);
   }
 
-  public update(_time: number, delta: number): void {
+  public update(time: number, delta: number): void {
     if (this.finished) {
       return;
     }
@@ -132,6 +142,23 @@ class PerformanceLevelScene extends LevelScene {
       stack.zeroGrowthMultiplier,
     );
     this.height += (growthRate * delta) / 1_000;
+
+    // 接近安全线时持续告警；最后三秒加入倒计时提示。
+    if (
+      getNormalizedHeight(this.height) >= stack.safetyLine - 0.12 &&
+      time >= this.nextWarningAt
+    ) {
+      sound.play(SOUND_SLOTS.warning);
+      this.nextWarningAt = time + 520;
+    }
+    const tick = getCountdownTick(
+      config.targetHoldMs - this.survivalMs,
+      this.lastCountdownSecond,
+    );
+    this.lastCountdownSecond = tick.second;
+    if (tick.play) {
+      sound.play(FLOW_SOUND_SLOTS.countdownTick);
+    }
 
     if (isOverSafetyLine(this.height, stack.safetyLine)) {
       this.failAtSafetyLine();
@@ -167,6 +194,10 @@ class PerformanceLevelScene extends LevelScene {
       .on('pointerdown', () => {
         if (!this.finished) {
           this.height = applyWork(this.height, config.stack.workStep);
+          // 文件堆越低，敲击声越清脆。
+          sound.play(SOUND_SLOTS.work, {
+            rate: 1.2 - getNormalizedHeight(this.height) * 0.4,
+          });
           this.refreshVisuals();
         }
       });
@@ -177,6 +208,7 @@ class PerformanceLevelScene extends LevelScene {
       return;
     }
     this.finished = true;
+    sound.play(SOUND_SLOTS.overflow);
     this.failLevel({
       title: '工作文件越过安全线',
       message: '文件堆已经超过安全线，本次业绩维持失败。',
@@ -207,6 +239,10 @@ class PerformanceLevelScene extends LevelScene {
     );
     this.guide.setText(this.getGuideText(normalizedHeight, zeroAccelerating));
   }
+  protected teardownLevel(): void {
+    sound.stopLoop(SOUND_SLOTS.bgm);
+  }
+
   private getGuideText(normalizedHeight: number, zeroAccelerating: boolean): string {
     if (zeroAccelerating) {
       return '文件已清空 · 堆积速度正在加快，继续点击“做工作”';

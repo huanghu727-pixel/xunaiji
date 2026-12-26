@@ -27,6 +27,19 @@
 | 已接入 | `meter-fill` | `level-05-wealth:meter-fill` | `meter-fill.png` | 透明静态图，PNG | 300×16 | 左侧锚点；生命条和负债条复用，宽度分别按真实数值缩放，颜色由 tint 控制 | 可染色生命/负债填充条 | 白色可染色填充条 | 高 |
 | 已接入 | `purchase-burst` | `level-05-wealth:purchase-burst` | `purchase-burst.png` | 透明静态图，PNG | 150×150 | 商品中心，单次放大淡出 | 购买点击反馈；不包含文字 | 金色冲击环 | 中 |
 | 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG | 本关显示 120×132 | 中心锚点，位于右栏 | 无翼鸟主角 | `shared/assets/placeholder/wingless-bird-idle.png` | 高（共享库） |
+| 保留占位 | `bgm-main` | 音频 ID `level-05-wealth:bgm-main` | `bgm-main.mp3` | 背景音乐，MP3 | 约 9 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；轻快的购物氛围 | 代码合成占位音 | 中 |
+| 保留占位 | `amb-heartbeat` | 音频 ID `level-05-wealth:amb-heartbeat` | `amb-heartbeat.wav` | 环境循环，WAV 或 MP3 | 约 1 秒，首尾无缝循环 | 循环；音量与速度随生命值变化 | 生命偏低时响起，越低越响越快；健康时静音 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-buy` | 音频 ID `level-05-wealth:sfx-buy` | `sfx-buy.wav` | 短音效，WAV 或 MP3 | 约 0.6 秒 | 单次触发，不循环 | 每次购买商品时播放 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-warning` | 音频 ID `level-05-wealth:sfx-warning` | `sfx-warning.wav` | 短音效，WAV 或 MP3 | 约 0.3 秒 | 单次触发，可重复 | 负债接近上限时约每 0.6 秒重复一次 | 代码合成占位音 | 中 |
+| 保留占位 | `sfx-debt-crash` | 音频 ID `level-05-wealth:sfx-debt-crash` | `sfx-debt-crash.wav` | 短音效，WAV 或 MP3 | 约 0.8 秒 | 单次触发，不循环 | 负债达到上限失败时播放 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-collapse` | 音频 ID `level-05-wealth:sfx-collapse` | `sfx-collapse.wav` | 短音效，WAV 或 MP3 | 约 0.9 秒 | 单次触发，不循环 | 生命耗尽失败时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-05-wealth/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 代码文本与配置
 
@@ -49,6 +62,6 @@
 - 已交付槽位：`bg-main`、`product-card`、四张商品图标、`status-panel`、`icon-health`、`icon-debt`、`meter-frame`、`meter-fill`、`purchase-burst`
 - 已移除左上角商品操作提示和底部固定规则说明；购买结果与资源风险统一显示在底部关卡引导中。
 - 右侧状态面板仅展示核心生命与负债数值，不作为常驻提示面板。
-- 暂缺槽位：`player-shared-idle` 继续使用共享占位
+- 暂缺槽位：`player-shared-idle` 继续使用共享占位；音频槽位 `bgm-main`、`amb-heartbeat`、`sfx-buy`、`sfx-warning`、`sfx-debt-crash`、`sfx-collapse` 均为代码合成占位，等待正式音频
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：共享无翼鸟最终外观

@@ -1,11 +1,15 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelGuide } from '../../game/LevelGuide';
 import { LevelScene } from '../../game/LevelScene';
+import { getCountdownTick } from '../../shared/audio/countdown';
+import { FLOW_SOUND_SLOTS } from '../../shared/audio/flowSounds';
+import { sound } from '../../shared/audio/soundEngine';
 import {
   ASSET_KEYS,
   PRODUCT_ICON_KEYS,
   prepareLevelAssets,
 } from './assets/assetCatalog';
+import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_FIVE_CONFIG } from './config';
 import { PRODUCTS } from './content';
 import {
@@ -48,6 +52,8 @@ class WealthLevelScene extends LevelScene {
   private feedbackUntil = 0;
   private player!: Phaser.GameObjects.Image;
   private finished = false;
+  private nextWarningAt = 0;
+  private lastCountdownSecond: number | null = null;
 
   public constructor() {
     super(metadata.id);
@@ -55,6 +61,7 @@ class WealthLevelScene extends LevelScene {
 
   protected preloadLevel(): void {
     prepareLevelAssets(this);
+    sound.register(LEVEL_SOUNDS);
   }
 
   protected buildLevel(): void {
@@ -65,6 +72,8 @@ class WealthLevelScene extends LevelScene {
     this.feedbackMessage = '';
     this.feedbackUntil = 0;
     this.finished = false;
+    this.nextWarningAt = 0;
+    this.lastCountdownSecond = null;
 
     this.cameras.main.setBackgroundColor('#faf8ef');
     this.add
@@ -201,9 +210,11 @@ class WealthLevelScene extends LevelScene {
       .setDepth(12);
 
     this.refresh();
+    sound.startLoop(SOUND_SLOTS.bgm);
+    sound.startLoop(SOUND_SLOTS.heartbeat, { volume: 0 });
   }
 
-  public update(_time: number, delta: number): void {
+  public update(time: number, delta: number): void {
     if (this.finished) {
       return;
     }
@@ -217,6 +228,28 @@ class WealthLevelScene extends LevelScene {
       this.failForDebt();
       return;
     }
+    // 生命越低心跳越响；负债接近上限时告警；最后三秒加入倒计时提示。
+    const lowHealth = Phaser.Math.Clamp((45 - this.health) / 45, 0, 1);
+    sound.setLoop(SOUND_SLOTS.heartbeat, {
+      volume: lowHealth,
+      rate: 0.9 + lowHealth * 0.5,
+    });
+    if (
+      this.debt >= LEVEL_FIVE_CONFIG.stats.debtLimit - 3 &&
+      time >= this.nextWarningAt
+    ) {
+      sound.play(SOUND_SLOTS.warning);
+      this.nextWarningAt = time + 600;
+    }
+    const tick = getCountdownTick(
+      LEVEL_FIVE_CONFIG.targetHoldMs - this.holdMs,
+      this.lastCountdownSecond,
+    );
+    this.lastCountdownSecond = tick.second;
+    if (tick.play) {
+      sound.play(FLOW_SOUND_SLOTS.countdownTick);
+    }
+
     this.holdMs += Math.max(0, delta);
     this.refresh();
     if (this.holdMs >= LEVEL_FIVE_CONFIG.targetHoldMs) {
@@ -240,6 +273,7 @@ class WealthLevelScene extends LevelScene {
       LEVEL_FIVE_CONFIG.health.max,
     );
     const healed = this.health - previousHealth;
+    sound.play(SOUND_SLOTS.buy);
     this.showFeedback(
       `购买${productLabel}：负债 +${debtGain} · 生命 +${healed.toFixed(0)}`,
     );
@@ -281,6 +315,7 @@ class WealthLevelScene extends LevelScene {
       return;
     }
     this.finished = true;
+    sound.play(SOUND_SLOTS.collapse);
     this.failLevel({
       title: '生命耗尽',
       message: '生命值已经降到 0。购买商品可以恢复生命值。',
@@ -294,12 +329,18 @@ class WealthLevelScene extends LevelScene {
       return;
     }
     this.finished = true;
+    sound.play(SOUND_SLOTS.debtCrash);
     this.failLevel({
       title: '负债超过安全线',
       message: '负债已经达到 20，无法继续维持这场购物。',
       allowSkip: false,
       allowRetry: true,
     });
+  }
+
+  protected teardownLevel(): void {
+    sound.stopLoop(SOUND_SLOTS.bgm);
+    sound.stopLoop(SOUND_SLOTS.heartbeat);
   }
 
   private refresh(): void {

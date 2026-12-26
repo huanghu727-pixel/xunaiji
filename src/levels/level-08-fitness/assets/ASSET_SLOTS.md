@@ -23,6 +23,17 @@
 | 已接入 | `meter-frame` | `level-08-fitness:meter-frame` | `meter-frame.png` | 透明静态图，PNG | 340×30 | 左侧锚点，固定宽度 | 体力条外框 | 深墨槽框 | 高 |
 | 已接入 | `meter-fill` | `level-08-fitness:meter-fill` | `meter-fill.png` | 透明静态图，PNG | 340×18 | 左侧锚点；宽度由真实体力决定，低体力时脉冲 | 可染色体力填充条 | 白色可染色填充 | 高 |
 | 已接入 | `danger-vignette` | `level-08-fitness:danger-vignette` | `danger-vignette.png` | 透明覆盖层，PNG | 1280×720 | 左上角铺满，体力低时脉冲淡入 | 低体力警告边框 | 红色边缘遮罩 | 中 |
+| 保留占位 | `bgm-main` | 音频 ID `level-08-fitness:bgm-main` | `bgm-main.mp3` | 背景音乐，MP3 | 约 7 秒，首尾无缝循环 | 循环播放 | 进入本关后循环播放，离开关卡即停止；节奏强烈的健身氛围 | 代码合成占位音 | 中 |
+| 保留占位 | `amb-heartbeat` | 音频 ID `level-08-fitness:amb-heartbeat` | `amb-heartbeat.wav` | 环境循环，WAV 或 MP3 | 约 1 秒，首尾无缝循环 | 循环；音量与速度随体力变化 | 体力偏低时响起，越低越响越快；体力充足时静音 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-lift` | 音频 ID `level-08-fitness:sfx-lift` | `sfx-lift.wav` | 短音效，WAV 或 MP3 | 约 0.1 秒 | 单次触发，不循环 | 每次点击发力时播放；体力越足音高越高 | 代码合成占位音 | 高 |
+| 保留占位 | `sfx-drop` | 音频 ID `level-08-fitness:sfx-drop` | `sfx-drop.wav` | 短音效，WAV 或 MP3 | 约 1.3 秒 | 单次触发，不循环 | 体力耗尽、杠铃落地时播放 | 代码合成占位音 | 高 |
+
+## 音频槽位说明
+
+- 音频与图片一样按槽位管理：玩法只引用 `assets/soundSlots.ts` 导出的稳定 ID，占位合成与正式文件映射都在该文件内，替换音频不改玩法。
+- 正式音频交付到 `art-delivery/level-08-fitness/`，文件名与上表一致；接入时在 `assets/soundSlots.ts` 对应条目补 `fileUrl`，并把文件放入 `assets/final/`。
+- 短音效建议 WAV 或 MP3，背景音乐与环境循环建议 MP3；循环素材首尾必须无缝。正式文件缺失或加载失败时继续播放代码合成占位音，不会中断玩法。
+- 流程层共用的按钮、过关、失败与倒计时提示音不属于本关，见 `src/shared/audio/ASSET_SLOTS.md`。
 
 ## 动画分工
 
@@ -52,6 +63,6 @@
 ## 交付回执（队友或接入 AI 填写）
 
 - 已交付槽位：`bg-main`、`player-body`、`player-arm`、`dumbbell`、`sweat-drop`、`click-burst`、`meter-frame`、`meter-fill`、`danger-vignette`
-- 暂缺槽位：无
+- 暂缺槽位：音频槽位 `bgm-main`、`amb-heartbeat`、`sfx-lift`、`sfx-drop` 均为代码合成占位，等待正式音频
 - 与规格不同的文件及原因：无
 - 需要主负责人决定的事项：无
