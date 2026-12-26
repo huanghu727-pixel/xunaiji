@@ -1,5 +1,5 @@
 export const GAME_SETTINGS = {
-  name: '未命名闯关游戏',
+  name: 'Kiwi寻爱记',
   tagline: '跨过一道道关卡，把故事写到最后一页。',
   storageKey: 'xunaiji.progress.v1',
   width: 1280,

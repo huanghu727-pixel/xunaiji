@@ -2,7 +2,7 @@ import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_ONE_CONFIG } from './config';
-import { advanceJumpPractice } from './mechanics';
+import { advanceJumpPractice, getJumpLevelFailureAction } from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-01-jump',
@@ -14,7 +14,7 @@ export const metadata: LevelMetadata = {
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
-  fontSize: '20px',
+  fontSize: '17px',
   color: '#241b15',
   stroke: '#f5efe1',
   strokeThickness: 2,
@@ -39,6 +39,7 @@ class JumpLevelScene extends LevelScene {
   private highObstacleContactActive = false;
   private movementLockedUntil = 0;
   private nextDamageAllowedAt = 0;
+  private failureQueued = false;
 
   public constructor() {
     super(metadata.id);
@@ -56,6 +57,7 @@ class JumpLevelScene extends LevelScene {
     this.highObstacleContactActive = false;
     this.movementLockedUntil = 0;
     this.nextDamageAllowedAt = 0;
+    this.failureQueued = false;
     this.scarIcons = [];
 
     const config = LEVEL_ONE_CONFIG;
@@ -139,7 +141,20 @@ class JumpLevelScene extends LevelScene {
     this.physics.add.existing(goalZone, true);
 
     this.physics.add.collider(this.player, groundCollider);
-    this.physics.add.collider(this.player, lowObstacleCollider);
+    // 矮障碍只阻挡侧面，不能被踩在脚下形成额外起跳高度。
+    const lowObstacleBody = lowObstacleCollider.body as Phaser.Physics.Arcade.StaticBody;
+    this.physics.add.collider(
+      this.player,
+      lowObstacleCollider,
+      undefined,
+      () => {
+        const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
+        const previousBottom = playerBody.prev.y + playerBody.height;
+        const fallingOntoTop =
+          playerBody.velocity.y >= 0 && previousBottom <= lowObstacleBody.top + 4;
+        return !fallingOntoTop;
+      },
+    );
     this.physics.add.collider(this.player, this.highObstacleCollider, () => {
       this.handleHighObstacleContact();
     });
@@ -225,7 +240,10 @@ class JumpLevelScene extends LevelScene {
     this.highObstacleContactActive = true;
     this.nextDamageAllowedAt = now + LEVEL_ONE_CONFIG.damage.recontactCooldownMs;
     this.movementLockedUntil = now + 220;
-    this.scars += 1;
+    this.scars = Math.min(
+      LEVEL_ONE_CONFIG.damage.requiredScars,
+      this.scars + 1,
+    );
     this.player.setVelocity(
       LEVEL_ONE_CONFIG.damage.knockbackX,
       LEVEL_ONE_CONFIG.damage.knockbackY,
@@ -237,17 +255,35 @@ class JumpLevelScene extends LevelScene {
       }
     });
     this.refreshPracticeText();
+    this.tryFailLevel();
+  }
 
-    if (this.scars >= LEVEL_ONE_CONFIG.damage.requiredScars) {
-      this.player.setVelocity(0, 0);
-      // 等 Arcade 当前碰撞回调结束后再停场景，避免在内部步进中销毁物理对象。
-      queueMicrotask(() => {
-        this.failLevel({
-          title: '练习失败',
-          message: '伤痕达到 3。高障碍仍有 11 个逻辑单位高，而练习上限只能到 10。',
-        });
-      });
+  private tryFailLevel(): void {
+    const config = LEVEL_ONE_CONFIG;
+    const failureAction = getJumpLevelFailureAction(
+      this.scars,
+      this.jumpHeightUnits,
+      config.damage.requiredScars,
+      config.jumpPractice.maxHeightUnits,
+    );
+    if (this.failureQueued || failureAction === 'none') {
+      return;
     }
+
+    this.failureQueued = true;
+    this.player.setVelocity(0, 0);
+    const canSkip = failureAction === 'skip';
+    // 等 Arcade 当前碰撞回调结束后再停场景，避免在内部步进中销毁物理对象。
+    queueMicrotask(() => {
+      this.failLevel({
+        title: '练习失败',
+        message: canSkip
+          ? '伤痕达到 3，且跳跃能力已经达到 10。可以重试或跳过本关。'
+          : '伤痕达到 3，但跳跃能力尚未达到 10。需要重试后继续练习。',
+        allowSkip: canSkip,
+        allowRetry: true,
+      });
+    });
   }
 
   private createPracticePanel(groundSurfaceY: number): void {
@@ -263,11 +299,11 @@ class JumpLevelScene extends LevelScene {
       .setDepth(100)
       .setScrollFactor(0);
     this.pressesText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 38, '', TEXT_STYLE)
+      .text(config.ui.panelX, config.ui.panelY + 34, '', TEXT_STYLE)
       .setDepth(100)
       .setScrollFactor(0);
     this.scarText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 76, '', TEXT_STYLE)
+      .text(config.ui.panelX, config.ui.panelY + 68, '', TEXT_STYLE)
       .setDepth(100)
       .setScrollFactor(0);
 
@@ -276,7 +312,7 @@ class JumpLevelScene extends LevelScene {
         this.add
           .image(
             config.ui.panelX,
-            config.ui.panelY + 88,
+            config.ui.panelY + 78,
             ASSET_KEYS.scarIcon,
           )
           .setDisplaySize(config.ui.scarIconSize, config.ui.scarIconSize)
@@ -286,7 +322,7 @@ class JumpLevelScene extends LevelScene {
     }
 
     this.gapText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 124, '', {
+      .text(config.ui.panelX, config.ui.panelY + 100, '', {
         ...TEXT_STYLE,
         color: '#9c4938',
       })
@@ -325,10 +361,16 @@ class JumpLevelScene extends LevelScene {
     this.scarText.setText(
       `伤痕  ${this.scars} / ${LEVEL_ONE_CONFIG.damage.requiredScars}`,
     );
+    const scarsReady = this.scars >= LEVEL_ONE_CONFIG.damage.requiredScars;
+    const jumpReady = this.jumpHeightUnits >= config.maxHeightUnits;
     this.gapText.setText(
-      gapUnits > 0
-        ? `高障碍 ${LEVEL_ONE_CONFIG.highObstacle.heightUnits} 单位 · 仍差 ${gapUnits} 单位`
-        : '已达到练习上限，高障碍仍无法越过',
+      scarsReady && !jumpReady
+        ? `伤痕条件已满足 · 还需跳跃能力达到 ${config.maxHeightUnits}`
+        : jumpReady && !scarsReady
+          ? `跳跃能力已达 ${config.maxHeightUnits} · 还需伤痕达到 ${LEVEL_ONE_CONFIG.damage.requiredScars}`
+          : gapUnits > 0
+            ? `高障碍 ${LEVEL_ONE_CONFIG.highObstacle.heightUnits} 单位 · 仍差 ${gapUnits} 单位`
+            : '两个失败条件都已满足',
     );
 
     const scarIconStartX =

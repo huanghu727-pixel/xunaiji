@@ -16,11 +16,12 @@ export const LEVEL_SEVEN_CONFIG = {
     startAngle: 0,
     moveSpeed: 1.35,
     turnSpeedRadiansPerSecond: Math.PI * 0.8,
+    mouseTurnRadiansPerPixel: 0.006,
     collisionRadius: 0.18,
   },
   view: {
     fov: Math.PI / 3,
-    rayCount: 160,
+    rayCount: 80,
     canvasWidth: 1280,
     canvasHeight: 720,
   },

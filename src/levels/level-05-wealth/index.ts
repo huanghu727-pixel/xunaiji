@@ -1,21 +1,28 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
-import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import {
+  ASSET_KEYS,
+  PRODUCT_ICON_KEYS,
+  prepareLevelAssets,
+} from './assets/assetCatalog';
 import { LEVEL_FIVE_CONFIG } from './config';
 import { PRODUCTS } from './content';
 import {
-  advanceWealthDecay,
+  advanceDebtDecay,
+  advanceHealth,
   applyPurchase,
-  hasWealthFailed,
-  isWealthSafe,
-  type WealthStats,
+  getDebtRatio,
+  getHealthRatio,
+  hasDebtFailed,
+  hasHealthFailed,
+  restoreHealth,
 } from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-05-wealth',
   title: '成为大款',
   order: 5,
-  summary: '一边疯狂购物，一边控制负债和生命都不要失控。',
+  summary: '购买商品恢复生命并增加负债，在两项资源失衡前坚持十秒。',
 };
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -27,15 +34,13 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
 };
 
 class WealthLevelScene extends LevelScene {
-  private stats: WealthStats = {
-    debt: LEVEL_FIVE_CONFIG.stats.initialDebt,
-    life: LEVEL_FIVE_CONFIG.stats.initialLife,
-  };
-  private elapsedMs = 0;
+  private debt: number = LEVEL_FIVE_CONFIG.stats.initialDebt;
+  private health: number = LEVEL_FIVE_CONFIG.health.initial;
+  private holdMs = 0;
+  private healthFill!: Phaser.GameObjects.Image;
+  private healthText!: Phaser.GameObjects.Text;
   private debtFill!: Phaser.GameObjects.Image;
-  private lifeFill!: Phaser.GameObjects.Image;
   private debtText!: Phaser.GameObjects.Text;
-  private lifeText!: Phaser.GameObjects.Text;
   private timerText!: Phaser.GameObjects.Text;
   private feedbackText!: Phaser.GameObjects.Text;
   private player!: Phaser.GameObjects.Image;
@@ -51,11 +56,9 @@ class WealthLevelScene extends LevelScene {
 
   protected buildLevel(): void {
     const config = LEVEL_FIVE_CONFIG;
-    this.stats = {
-      debt: config.stats.initialDebt,
-      life: config.stats.initialLife,
-    };
-    this.elapsedMs = 0;
+    this.debt = config.stats.initialDebt;
+    this.health = config.health.initial;
+    this.holdMs = 0;
     this.finished = false;
 
     this.cameras.main.setBackgroundColor('#faf8ef');
@@ -65,10 +68,10 @@ class WealthLevelScene extends LevelScene {
       .setDisplaySize(1280, 720)
       .setDepth(-20);
     this.add
-      .text(42, 84, '商品浏览（占位）', {
+      .text(42, 82, '精品商店 · 点击商品购买', {
         ...TEXT_STYLE,
         fontSize: '24px',
-        color: '#4f8f7c',
+        color: '#9c4938',
       })
       .setDepth(20);
     this.add
@@ -76,32 +79,49 @@ class WealthLevelScene extends LevelScene {
       .setDisplaySize(390, 500)
       .setDepth(1);
     this.player = this.add
-      .image(1120, 205, ASSET_KEYS.player)
-      .setDisplaySize(80, 88)
+      .image(1120, 218, ASSET_KEYS.player)
+      .setDisplaySize(120, 132)
       .setDepth(4);
 
     PRODUCTS.forEach((product, index) => {
       const position = config.products.positions[index];
-      if (!position) {
-        throw new Error(`第五关缺少第 ${index + 1} 个商品位置。`);
+      const iconKey = PRODUCT_ICON_KEYS[index];
+      if (!position || !iconKey) {
+        throw new Error(`第五关缺少第 ${index + 1} 个商品配置。`);
       }
       const card = this.add
         .image(position.x, position.y, ASSET_KEYS.productCard)
         .setDisplaySize(config.products.width, config.products.height)
-        .setTint([0xb9f2e7, 0xf5d08a, 0xa9c8ff, 0xffb9a9][index] ?? 0xffffff)
         .setDepth(10);
       this.add
-        .text(position.x - 55, position.y - 20, product.label, {
+        .image(position.x - 64, position.y - 4, iconKey)
+        .setDisplaySize(104, 100)
+        .setDepth(11);
+      this.add
+        .text(position.x + 42, position.y - 28, product.label, {
           ...TEXT_STYLE,
-          fontSize: '19px',
+          fontSize: '20px',
         })
         .setOrigin(0.5)
         .setDepth(11);
       this.add
-        .text(position.x - 55, position.y + 20, '点击购买', {
+        .text(
+          position.x + 58,
+          position.y + 8,
+          `负债 +${product.debtGain} · 生命 +${config.health.purchaseHeal}`,
+          {
+            ...TEXT_STYLE,
+            fontSize: '14px',
+            color: '#9c4938',
+          },
+        )
+        .setOrigin(0.5)
+        .setDepth(11);
+      this.add
+        .text(position.x + 42, position.y + 38, '点击购买', {
           ...TEXT_STYLE,
           fontSize: '15px',
-          color: '#d8eef4',
+          color: '#5d4939',
         })
         .setOrigin(0.5)
         .setDepth(11);
@@ -111,18 +131,44 @@ class WealthLevelScene extends LevelScene {
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => {
           if (!this.finished) {
-            this.purchase(position.x, position.y, card);
+            this.purchase(
+              position.x,
+              position.y,
+              card,
+              product.label,
+              product.debtGain,
+            );
           }
         });
     });
 
     this.add
-      .image(config.ui.barX - config.ui.barWidth / 2, config.ui.debtBarY, ASSET_KEYS.meterFrame)
+      .image(config.ui.barX - config.ui.barWidth / 2, config.ui.healthBarY, ASSET_KEYS.meterFrame)
       .setOrigin(0, 0.5)
       .setDisplaySize(config.ui.barWidth, 26)
       .setDepth(10);
+    this.healthFill = this.add
+      .image(
+        config.ui.barX - config.ui.barWidth / 2 + 3,
+        config.ui.healthBarY,
+        ASSET_KEYS.meterFill,
+      )
+      .setOrigin(0, 0.5)
+      .setTint(0x6f9f62)
+      .setDepth(11);
     this.add
-      .image(config.ui.barX - config.ui.barWidth / 2, config.ui.lifeBarY, ASSET_KEYS.meterFrame)
+      .image(config.ui.panelX + 18, config.ui.healthBarY - 58, ASSET_KEYS.healthIcon)
+      .setDisplaySize(42, 42)
+      .setDepth(12);
+    this.healthText = this.add
+      .text(config.ui.panelX + 48, config.ui.healthBarY - 77, '', {
+        ...TEXT_STYLE,
+        fontSize: '20px',
+        color: '#4f7045',
+      })
+      .setDepth(12);
+    this.add
+      .image(config.ui.barX - config.ui.barWidth / 2, config.ui.debtBarY, ASSET_KEYS.meterFrame)
       .setOrigin(0, 0.5)
       .setDisplaySize(config.ui.barWidth, 26)
       .setDepth(10);
@@ -135,51 +181,36 @@ class WealthLevelScene extends LevelScene {
       .setOrigin(0, 0.5)
       .setTint(0xfb8a78)
       .setDepth(11);
-    this.lifeFill = this.add
-      .image(
-        config.ui.barX - config.ui.barWidth / 2 + 3,
-        config.ui.lifeBarY,
-        ASSET_KEYS.meterFill,
-      )
-      .setOrigin(0, 0.5)
-      .setTint(0x5eead4)
-      .setDepth(11);
     this.add
-      .image(config.ui.panelX + 34, config.ui.debtBarY - 58, ASSET_KEYS.debtIcon)
-      .setDisplaySize(42, 42)
-      .setDepth(12);
-    this.add
-      .image(config.ui.panelX + 34, config.ui.lifeBarY - 58, ASSET_KEYS.lifeIcon)
+      .image(config.ui.panelX + 18, config.ui.debtBarY - 58, ASSET_KEYS.debtIcon)
       .setDisplaySize(42, 42)
       .setDepth(12);
     this.debtText = this.add
-      .text(config.ui.panelX + 66, config.ui.debtBarY - 77, '', {
+      .text(config.ui.panelX + 48, config.ui.debtBarY - 77, '', {
         ...TEXT_STYLE,
-        fontSize: '19px',
+        fontSize: '20px',
         color: '#9c4938',
       })
       .setDepth(12);
-    this.lifeText = this.add
-      .text(config.ui.panelX + 66, config.ui.lifeBarY - 77, '', {
-        ...TEXT_STYLE,
-        fontSize: '19px',
-        color: '#4f8f7c',
-      })
-      .setDepth(12);
     this.timerText = this.add
-      .text(980, 575, '', {
+      .text(980, 565, '', {
         ...TEXT_STYLE,
-        fontSize: '24px',
+        fontSize: '23px',
         color: '#9c4938',
       })
       .setOrigin(0.5)
       .setDepth(12);
     this.feedbackText = this.add
-      .text(640, 670, '点击商品：负债 +12 · 生命 +12', {
-        ...TEXT_STYLE,
-        fontSize: '17px',
-        color: '#5d4939',
-      })
+      .text(
+        640,
+        670,
+        '点击商品会增加负债并恢复生命；生命耗尽或负债达到 20 都会失败',
+        {
+          ...TEXT_STYLE,
+          fontSize: '17px',
+          color: '#5d4939',
+        },
+      )
       .setOrigin(0.5)
       .setDepth(20);
 
@@ -190,22 +221,42 @@ class WealthLevelScene extends LevelScene {
     if (this.finished) {
       return;
     }
-    this.elapsedMs += delta;
-    this.stats = advanceWealthDecay(this.stats, LEVEL_FIVE_CONFIG.stats, delta);
-    if (hasWealthFailed(this.stats, LEVEL_FIVE_CONFIG.stats)) {
-      this.failForStats();
+    this.health = advanceHealth(this.health, LEVEL_FIVE_CONFIG.health, delta);
+    if (hasHealthFailed(this.health)) {
+      this.failForHealth();
       return;
     }
+    this.debt = advanceDebtDecay(this.debt, LEVEL_FIVE_CONFIG.stats, delta);
+    if (hasDebtFailed(this.debt, LEVEL_FIVE_CONFIG.stats.debtLimit)) {
+      this.failForDebt();
+      return;
+    }
+    this.holdMs += Math.max(0, delta);
     this.refresh();
-    if (this.elapsedMs >= LEVEL_FIVE_CONFIG.targetDurationMs) {
+    if (this.holdMs >= LEVEL_FIVE_CONFIG.targetHoldMs) {
       this.finished = true;
       this.completeLevel();
     }
   }
 
-  private purchase(x: number, y: number, card: Phaser.GameObjects.Image): void {
-    this.stats = applyPurchase(this.stats, LEVEL_FIVE_CONFIG.stats);
-    this.feedbackText.setText('购买完成：负债 +12 · 生命 +12');
+  private purchase(
+    x: number,
+    y: number,
+    card: Phaser.GameObjects.Image,
+    productLabel: string,
+    debtGain: number,
+  ): void {
+    const previousHealth = this.health;
+    this.debt = applyPurchase(this.debt, debtGain);
+    this.health = restoreHealth(
+      this.health,
+      LEVEL_FIVE_CONFIG.health.purchaseHeal,
+      LEVEL_FIVE_CONFIG.health.max,
+    );
+    const healed = this.health - previousHealth;
+    this.feedbackText.setText(
+      `购买${productLabel}：负债 +${debtGain} · 生命 +${healed.toFixed(0)}`,
+    );
     this.tweens.add({
       targets: card,
       scaleX: card.scaleX * 1.04,
@@ -234,23 +285,32 @@ class WealthLevelScene extends LevelScene {
     });
     this.refresh();
 
-    if (hasWealthFailed(this.stats, LEVEL_FIVE_CONFIG.stats)) {
-      this.failForStats();
+    if (hasDebtFailed(this.debt, LEVEL_FIVE_CONFIG.stats.debtLimit)) {
+      this.failForDebt();
     }
   }
 
-  private failForStats(): void {
+  private failForHealth(): void {
     if (this.finished) {
       return;
     }
     this.finished = true;
-    const debtFailed =
-      this.stats.debt >= LEVEL_FIVE_CONFIG.stats.debtFailureThreshold;
     this.failLevel({
-      title: '财务状态失控',
-      message: debtFailed
-        ? '负债已经达到上限，购物变成了无法承受的负担。'
-        : '生命已经降到下限，无法继续维持这场购物。',
+      title: '生命耗尽',
+      message: '生命值已经降到 0。购买商品可以恢复生命值。',
+      allowSkip: false,
+      allowRetry: true,
+    });
+  }
+
+  private failForDebt(): void {
+    if (this.finished) {
+      return;
+    }
+    this.finished = true;
+    this.failLevel({
+      title: '负债超过安全线',
+      message: '负债已经达到 20，无法继续维持这场购物。',
       allowSkip: false,
       allowRetry: true,
     });
@@ -258,24 +318,22 @@ class WealthLevelScene extends LevelScene {
 
   private refresh(): void {
     const config = LEVEL_FIVE_CONFIG;
-    const displayMax = config.stats.displayMax;
-    const debtRatio = Math.min(1, Math.max(0, this.stats.debt / displayMax));
-    const lifeRatio = Math.min(1, Math.max(0, this.stats.life / displayMax));
+    const debtRatio = getDebtRatio(this.debt, config.stats.displayMax);
+    const healthRatio = getHealthRatio(this.health, config.health.max);
     const fillWidth = config.ui.barWidth - 6;
+    this.healthFill
+      .setDisplaySize(Math.max(1, healthRatio * fillWidth), 16)
+      .setTint(healthRatio > 0.55 ? 0x6f9f62 : healthRatio > 0.3 ? 0xd6a84f : 0xfb8a78);
+    this.healthText
+      .setText(`生命 ${Math.max(0, this.health).toFixed(0)} / ${config.health.max}`)
+      .setColor(healthRatio <= 0.3 ? '#9c4938' : '#4f7045');
     this.debtFill.setDisplaySize(Math.max(1, debtRatio * fillWidth), 16);
-    this.lifeFill.setDisplaySize(Math.max(1, lifeRatio * fillWidth), 16);
     this.debtText.setText(
-      `负债 ${Math.max(0, this.stats.debt).toFixed(0)} / ${config.stats.debtFailureThreshold}（越低越安全）`,
-    );
-    this.lifeText.setText(
-      `生命 ${Math.max(0, this.stats.life).toFixed(0)}（必须高于 0）`,
+      `负债 ${Math.max(0, this.debt).toFixed(0)} / ${config.stats.debtLimit}（必须低于 20）`,
     );
     this.timerText.setText(
-      `剩余 ${Math.max(0, (config.targetDurationMs - this.elapsedMs) / 1_000).toFixed(1)} 秒`,
+      `安全保持  ${(this.holdMs / 1_000).toFixed(1)} / ${(config.targetHoldMs / 1_000).toFixed(0)} 秒`,
     );
-    if (!isWealthSafe(this.stats, config.stats)) {
-      this.feedbackText.setColor('#ff9b8c');
-    }
   }
 }
 

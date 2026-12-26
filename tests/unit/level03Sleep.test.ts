@@ -3,6 +3,7 @@ import { LEVEL_THREE_CONFIG } from '../../src/levels/level-03-sleep/config';
 import {
   canSkipSleepAttempt,
   getDarkCircleAlpha,
+  getEyeFrameIndex,
   getSleepClosureRate,
   getSleepStage,
 } from '../../src/levels/level-03-sleep/mechanics';
@@ -26,6 +27,12 @@ describe('level-03-sleep mechanics', () => {
 
   it('黑眼圈透明度随阶段加深', () => {
     expect(getDarkCircleAlpha(0, 6)).toBeLessThan(getDarkCircleAlpha(4, 6));
+  });
+
+  it('眼睛闭合进度映射到首尾正确的状态帧', () => {
+    expect(getEyeFrameIndex(0, 8)).toBe(0);
+    expect(getEyeFrameIndex(0.5, 8)).toBe(4);
+    expect(getEyeFrameIndex(1, 8)).toBe(7);
   });
 
   it('只有坚持达到 15 秒后，最终闭眼才允许跳过', () => {

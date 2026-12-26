@@ -3,7 +3,9 @@ import { HAUNTED_MAP, LEVEL_SEVEN_CONFIG } from '../../src/levels/level-07-haunt
 import {
   drainCourage,
   getDistance,
+  getAngleFromDrag,
   getGhostPosition,
+  getWallTextureU,
   isWall,
 } from '../../src/levels/level-07-haunted-house/mechanics';
 
@@ -24,7 +26,25 @@ describe('level-07-haunted-house mechanics', () => {
     expect(Math.abs(later.x - ghost.centerX)).toBeLessThanOrEqual(ghost.amplitude + 0.001);
   });
 
+  it('鼠标拖动会根据水平距离连续改变朝向', () => {
+    expect(getAngleFromDrag(0, 640, 740, 0.006)).toBeCloseTo(0.6);
+    expect(getAngleFromDrag(1, 640, 540, 0.006)).toBeCloseTo(0.4);
+  });
+
   it('勇气不会降到零以下', () => {
     expect(drainCourage(10, 18)).toBe(0);
+  });
+
+  it('墙面纹理坐标按命中位置采样并保持方向与边界稳定', () => {
+    const player = { x: 1.5, y: 1.5 };
+
+    expect(getWallTextureU(player, 0, 1, 0.25, 0)).toBeCloseTo(0.75);
+    expect(getWallTextureU(player, 1, 1, 0.25, 0)).toBeCloseTo(0.25);
+    expect(getWallTextureU(player, 1, 0, 0.25, 1)).toBeCloseTo(0.75);
+    expect(getWallTextureU({ x: 1.5, y: 1.25 }, 1, -1, 0.25, 1)).toBeCloseTo(0.25);
+
+    const edge = getWallTextureU(player, 1, 0, 0.5, 1);
+    expect(edge).toBeGreaterThanOrEqual(0);
+    expect(edge).toBeLessThan(1);
   });
 });

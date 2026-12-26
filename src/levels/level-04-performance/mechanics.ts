@@ -1,28 +1,25 @@
-export type HeightStatus = 'safe' | 'too-low' | 'too-high' | 'failed';
-
-export function getHeightStatus(
+export function getFileGrowthPerSecond(
   height: number,
-  safeMin: number,
-  safeMax: number,
-): HeightStatus {
-  if (height < 0 || height > 1) {
-    return 'failed';
-  }
-  if (height < safeMin) {
-    return 'too-low';
-  }
-  if (height > safeMax) {
-    return 'too-high';
-  }
-  return 'safe';
+  baseRate: number,
+  zeroMultiplier: number,
+): number {
+  return height <= 0 ? baseRate * zeroMultiplier : baseRate;
 }
 
-export function advanceSafeHold(
+export function applyWork(height: number, workStep: number): number {
+  return Math.max(0, height - Math.max(0, workStep));
+}
+
+export function isOverSafetyLine(height: number, safetyLine: number): boolean {
+  return height > safetyLine;
+}
+
+export function advanceSurvivalHold(
   currentHoldMs: number,
-  isSafe: boolean,
+  isUnderSafetyLine: boolean,
   deltaMs: number,
 ): number {
-  return isSafe ? currentHoldMs + Math.max(0, deltaMs) : 0;
+  return isUnderSafetyLine ? currentHoldMs + Math.max(0, deltaMs) : currentHoldMs;
 }
 
 export function getNormalizedHeight(height: number): number {

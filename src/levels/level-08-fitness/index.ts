@@ -2,35 +2,51 @@ import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_EIGHT_CONFIG } from './config';
-import { advanceTremor, hasFitnessFailed, reduceTremor } from './mechanics';
+import {
+  advanceStamina,
+  getStrainLevel,
+  hasStaminaFailed,
+  restoreStamina,
+} from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-08-fitness',
   title: '健身',
   order: 8,
-  summary: '用快速点击压住不断增加的双腿颤抖，坚持三十秒举起哑铃。',
+  summary: '不断点击屏幕补充体力，举起杠铃坚持十秒。',
 };
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#241b15',
-  stroke: '#f5efe1',
-  strokeThickness: 2,
+  color: '#fff0c7',
+  stroke: '#1a1014',
+  strokeThickness: 3,
 };
 
+const SWEAT_ORIGINS = [
+  { x: 470, y: 420, drift: -10 },
+  { x: 706, y: 300, drift: 8 },
+  { x: 654, y: 260, drift: -6 },
+  { x: 535, y: 355, drift: 10 },
+] as const;
+
 class FitnessLevelScene extends LevelScene {
-  private leftLeg!: Phaser.GameObjects.Image;
-  private rightLeg!: Phaser.GameObjects.Image;
+  private bird!: Phaser.GameObjects.Image;
+  private leftArm!: Phaser.GameObjects.Image;
+  private rightArm!: Phaser.GameObjects.Image;
   private dumbbell!: Phaser.GameObjects.Image;
-  private player!: Phaser.GameObjects.Image;
+  private dumbbellGhost!: Phaser.GameObjects.Image;
   private meterFill!: Phaser.GameObjects.Image;
   private statusText!: Phaser.GameObjects.Text;
-  private meterText!: Phaser.GameObjects.Text;
+  private staminaText!: Phaser.GameObjects.Text;
   private dangerVignette!: Phaser.GameObjects.Image;
-  private tremor: number = LEVEL_EIGHT_CONFIG.tremor.initial;
+  private stamina: number = LEVEL_EIGHT_CONFIG.stamina.initial;
   private elapsedMs = 0;
   private lastClickAt = Number.NEGATIVE_INFINITY;
+  private liftPulse = 0;
+  private sweatAccumulatorMs = 0;
+  private sweatIndex = 0;
   private finished = false;
 
   public constructor() {
@@ -43,64 +59,91 @@ class FitnessLevelScene extends LevelScene {
 
   protected buildLevel(): void {
     const config = LEVEL_EIGHT_CONFIG;
-    this.tremor = config.tremor.initial;
+    this.stamina = config.stamina.initial;
     this.elapsedMs = 0;
     this.lastClickAt = Number.NEGATIVE_INFINITY;
+    this.liftPulse = 0.7;
+    this.sweatAccumulatorMs = 0;
+    this.sweatIndex = 0;
     this.finished = false;
 
-    this.cameras.main.setBackgroundColor('#faf8ef');
-    this.add.image(0, 0, ASSET_KEYS.background).setOrigin(0).setDisplaySize(1280, 720).setDepth(-20);
+    this.cameras.main.setBackgroundColor('#151221');
     this.add
-      .image(config.layout.benchX, config.layout.benchY, ASSET_KEYS.bench)
-      .setDisplaySize(650, 140)
-      .setDepth(1);
-    this.player = this.add
-      .image(config.layout.playerX, config.layout.playerY, ASSET_KEYS.player)
-      .setDisplaySize(140, 100)
-      .setAngle(90)
-      .setDepth(3);
-    this.leftLeg = this.add
-      .image(config.layout.leftLegX, config.layout.legY, ASSET_KEYS.leg)
-      .setDisplaySize(140, 70)
-      .setAngle(-8)
-      .setDepth(5);
-    this.rightLeg = this.add
-      .image(config.layout.rightLegX, config.layout.legY, ASSET_KEYS.leg)
-      .setDisplaySize(140, 70)
-      .setAngle(8)
-      .setDepth(5);
+      .image(0, 0, ASSET_KEYS.background)
+      .setOrigin(0)
+      .setDisplaySize(1280, 720)
+      .setDepth(-20);
+    this.dumbbellGhost = this.add
+      .image(config.layout.dumbbellX, config.layout.dumbbellY, ASSET_KEYS.dumbbell)
+      .setDisplaySize(config.layout.dumbbellWidth, config.layout.dumbbellHeight)
+      .setTint(0xb74c3c)
+      .setAlpha(0.08)
+      .setDepth(6);
     this.dumbbell = this.add
       .image(config.layout.dumbbellX, config.layout.dumbbellY, ASSET_KEYS.dumbbell)
-      .setDisplaySize(280, 70)
+      .setDisplaySize(config.layout.dumbbellWidth, config.layout.dumbbellHeight)
       .setDepth(7);
+    this.bird = this.add
+      .image(config.layout.birdX, config.layout.birdY, ASSET_KEYS.playerBody)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(config.layout.birdWidth, config.layout.birdHeight)
+      .setDepth(8);
+    this.leftArm = this.add
+      .image(
+        config.layout.leftShoulderX,
+        config.layout.shoulderY,
+        ASSET_KEYS.playerArm,
+      )
+      .setOrigin(0.5, 1)
+      .setDisplaySize(config.layout.armWidth, config.layout.armHeight)
+      .setDepth(9);
+    this.rightArm = this.add
+      .image(
+        config.layout.rightShoulderX,
+        config.layout.shoulderY,
+        ASSET_KEYS.playerArm,
+      )
+      .setOrigin(0.5, 1)
+      .setFlipX(true)
+      .setDisplaySize(config.layout.armWidth, config.layout.armHeight)
+      .setDepth(9);
 
+    this.add
+      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.uiPanel)
+      .setOrigin(0)
+      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
+      .setDepth(99);
     this.add
       .image(config.ui.meterX, config.ui.meterY, ASSET_KEYS.meterFrame)
       .setOrigin(0, 0.5)
       .setDisplaySize(config.ui.meterWidth, 30)
-      .setDepth(20);
+      .setDepth(100);
     this.meterFill = this.add
       .image(config.ui.meterX + 4, config.ui.meterY, ASSET_KEYS.meterFill)
       .setOrigin(0, 0.5)
       .setTint(0x5eead4)
-      .setDepth(21);
+      .setDepth(101);
     this.statusText = this.add
-      .text(config.ui.panelX, config.ui.panelY, '', { ...TEXT_STYLE, fontSize: '22px' })
-      .setDepth(100);
-    this.meterText = this.add
-      .text(config.ui.panelX, config.ui.panelY + 48, '', {
+      .text(config.ui.panelX, config.ui.panelY, '', {
         ...TEXT_STYLE,
-        color: '#9c4938',
+        fontSize: '22px',
       })
-      .setDepth(100);
-    this.add
-      .text(640, 665, '快速点击整个画面压住颤抖；按住鼠标不会连续降低', {
+      .setDepth(102);
+    this.staminaText = this.add
+      .text(config.ui.panelX, config.ui.panelY + 42, '', {
         ...TEXT_STYLE,
-        fontSize: '18px',
-        color: '#5d4939',
+        fontSize: '19px',
+        color: '#f4bf4f',
+      })
+      .setDepth(102);
+    this.add
+      .text(640, 680, '快速点击整个画面补充体力；体力耗尽会让杠铃掉落', {
+        ...TEXT_STYLE,
+        fontSize: '17px',
+        color: '#ffe7a8',
       })
       .setOrigin(0.5)
-      .setDepth(100);
+      .setDepth(102);
     this.dangerVignette = this.add
       .image(0, 0, ASSET_KEYS.dangerVignette)
       .setOrigin(0)
@@ -109,6 +152,7 @@ class FitnessLevelScene extends LevelScene {
       .setDepth(90);
 
     this.input.on('pointerdown', this.handlePointerDown, this);
+    this.updateVisuals();
     this.refresh();
   }
 
@@ -118,21 +162,20 @@ class FitnessLevelScene extends LevelScene {
     }
     const config = LEVEL_EIGHT_CONFIG;
     this.elapsedMs += delta;
-    this.tremor = advanceTremor(
-      this.tremor,
-      delta,
-      config.tremor.growthPerSecond,
-      config.tremor.failureThreshold,
-    );
-    this.updateShake();
-    this.refresh();
-    if (hasFitnessFailed(this.tremor, config.tremor.failureThreshold)) {
-      this.dropDumbbell();
-      return;
-    }
     if (this.elapsedMs >= config.durationMs) {
       this.finished = true;
       this.completeLevel();
+      return;
+    }
+
+    this.stamina = advanceStamina(this.stamina, delta, config.stamina.drainPerSecond);
+    this.liftPulse = Math.max(0, this.liftPulse - (delta / 1_000) * 4.5);
+    this.sweatAccumulatorMs += delta;
+    this.updateVisuals();
+    this.refresh();
+    this.updatePassiveSweat();
+    if (hasStaminaFailed(this.stamina)) {
+      this.dropDumbbell();
     }
   }
 
@@ -144,12 +187,13 @@ class FitnessLevelScene extends LevelScene {
     if (this.finished) {
       return;
     }
-    const config = LEVEL_EIGHT_CONFIG.tremor;
+    const config = LEVEL_EIGHT_CONFIG.stamina;
     if (this.time.now - this.lastClickAt < config.clickCooldownMs) {
       return;
     }
     this.lastClickAt = this.time.now;
-    this.tremor = reduceTremor(this.tremor, config.clickReduction);
+    this.stamina = restoreStamina(this.stamina, config.clickGain, config.max);
+    this.liftPulse = 1;
     const burst = this.add
       .image(pointer.worldX, pointer.worldY, ASSET_KEYS.clickBurst)
       .setDisplaySize(160, 160)
@@ -163,25 +207,131 @@ class FitnessLevelScene extends LevelScene {
       duration: 220,
       onComplete: () => burst.destroy(),
     });
+    this.spawnEffortSweat();
+    this.updateVisuals();
     this.refresh();
   };
 
-  private updateShake(): void {
-    const config = LEVEL_EIGHT_CONFIG.layout;
-    const intensity = this.tremor / LEVEL_EIGHT_CONFIG.tremor.failureThreshold;
-    const phase = this.elapsedMs * 0.045;
-    const xOffset = Math.sin(phase) * intensity * 16;
-    const yOffset = Math.cos(phase * 1.3) * intensity * 7;
-    this.leftLeg
-      .setPosition(config.leftLegX + xOffset, config.legY + yOffset)
-      .setAngle(-8 - intensity * 8);
-    this.rightLeg
-      .setPosition(config.rightLegX - xOffset, config.legY - yOffset)
-      .setAngle(8 + intensity * 8);
+  private updateVisuals(): void {
+    const config = LEVEL_EIGHT_CONFIG;
+    const strain = getStrainLevel(this.stamina, config.stamina.max);
+    const seconds = this.elapsedMs / 1_000;
+    const breath = Math.sin(seconds * config.animation.breathSpeed);
+    const trembleSpeed =
+      config.animation.trembleSpeed +
+      strain * config.animation.trembleIncrease;
+    const tremble =
+      Math.sin(seconds * trembleSpeed) +
+      Math.sin(seconds * trembleSpeed * 1.73) * 0.35;
+    const shakeX = tremble * strain * config.animation.maxHorizontalShake;
+    const shakeY =
+      Math.cos(seconds * trembleSpeed * 0.82) *
+      strain *
+      config.animation.maxVerticalShake;
+    const lift = this.liftPulse * config.animation.clickLift;
+    const armTremble = Math.sin(seconds * trembleSpeed * 1.37) * strain * 2.8;
+
+    this.bird
+      .setPosition(config.layout.birdX + shakeX * 0.55, config.layout.birdY + shakeY + this.liftPulse * 4)
+      .setDisplaySize(
+        config.layout.birdWidth * (1 + breath * 0.007 + this.liftPulse * 0.006),
+        config.layout.birdHeight * (1 - breath * 0.006 - this.liftPulse * 0.012),
+      )
+      .setAngle(breath * 0.35 + shakeX * 0.12)
+      .setTint(strain > 0.65 ? 0xffc5b5 : 0xffffff);
+
+    const armHeight = config.layout.armHeight + lift;
+    const shoulderY = config.layout.shoulderY + shakeY + this.liftPulse * 2;
+    this.leftArm
+      .setPosition(config.layout.leftShoulderX + shakeX * 0.68, shoulderY)
+      .setDisplaySize(config.layout.armWidth, armHeight)
+      .setAngle(-config.layout.armBaseAngle - armTremble)
+      .setTint(strain > 0.65 ? 0xffc5b5 : 0xffffff);
+    this.rightArm
+      .setPosition(config.layout.rightShoulderX + shakeX * 0.68, shoulderY)
+      .setDisplaySize(config.layout.armWidth, armHeight)
+      .setAngle(config.layout.armBaseAngle + armTremble)
+      .setTint(strain > 0.65 ? 0xffc5b5 : 0xffffff);
+
+    const barBob = Math.sin(seconds * trembleSpeed * 1.21) * strain * 3.5;
+    const barAngle = Math.sin(seconds * trembleSpeed) * strain * 2.4;
     this.dumbbell
-      .setPosition(config.dumbbellX + xOffset * 0.8, config.dumbbellY + yOffset - intensity * 5)
-      .setAngle(Math.sin(phase * 0.8) * intensity * 5);
-    this.player.setAngle(90 + intensity * 4);
+      .setPosition(
+        config.layout.dumbbellX + shakeX,
+        config.layout.dumbbellY - lift + shakeY * 0.55 + barBob,
+      )
+      .setAngle(barAngle);
+    this.dumbbellGhost
+      .setPosition(
+        config.layout.dumbbellX + shakeX * 1.75,
+        config.layout.dumbbellY - lift + shakeY + barBob - 2,
+      )
+      .setAngle(barAngle * 1.25)
+      .setAlpha(0.04 + strain * 0.2);
+
+    const ratio = Math.min(1, Math.max(0, this.stamina / config.stamina.max));
+    const warning = Math.max(0, (0.5 - ratio) / 0.5);
+    const warningPulse = 0.72 + Math.sin(seconds * 7.5) * 0.28;
+    this.dangerVignette.setAlpha(warning * warningPulse * 0.72);
+    this.meterFill.setAlpha(ratio < 0.28 ? 0.72 + warningPulse * 0.28 : 1);
+  }
+
+  private updatePassiveSweat(): void {
+    const config = LEVEL_EIGHT_CONFIG;
+    const strain = getStrainLevel(this.stamina, config.stamina.max);
+    const interval =
+      config.animation.sweatIdleIntervalMs +
+      (config.animation.sweatStrainIntervalMs -
+        config.animation.sweatIdleIntervalMs) *
+        strain;
+    if (this.sweatAccumulatorMs < interval) {
+      return;
+    }
+    this.sweatAccumulatorMs = 0;
+    this.spawnSweat();
+  }
+
+  private spawnSweat(): void {
+    const origin = SWEAT_ORIGINS[this.sweatIndex % SWEAT_ORIGINS.length] ?? SWEAT_ORIGINS[0];
+    this.sweatIndex += 1;
+    this.createSweatDrop(origin.x, origin.y, origin.drift);
+  }
+
+  private spawnEffortSweat(): void {
+    const config = LEVEL_EIGHT_CONFIG;
+    const offset = this.sweatIndex % 2 === 0 ? -1 : 1;
+    this.createSweatDrop(
+      config.layout.birdX + offset * 82,
+      config.layout.birdY - 292,
+      offset * 16,
+      620,
+    );
+  }
+
+  private createSweatDrop(
+    x: number,
+    y: number,
+    drift: number,
+    durationMs: number = LEVEL_EIGHT_CONFIG.animation.sweatFallDurationMs,
+  ): void {
+    const config = LEVEL_EIGHT_CONFIG;
+    const drop = this.add
+      .image(x, y, ASSET_KEYS.sweatDrop)
+      .setOrigin(0.5, 0)
+      .setDisplaySize(config.layout.sweatWidth, config.layout.sweatHeight)
+      .setDepth(12);
+    this.tweens.add({
+      targets: drop,
+      x: x + drift,
+      y: y + 76,
+      angle: drift * 1.8,
+      scaleX: 0.55,
+      scaleY: 0.8,
+      alpha: 0,
+      duration: durationMs,
+      ease: 'Quad.easeIn',
+      onComplete: () => drop.destroy(),
+    });
   }
 
   private dropDumbbell(): void {
@@ -190,36 +340,63 @@ class FitnessLevelScene extends LevelScene {
     }
     this.finished = true;
     this.input.off('pointerdown', this.handlePointerDown, this);
+    this.dumbbellGhost.setVisible(false);
+    this.cameras.main.shake(180, 0.006);
     this.tweens.add({
       targets: this.dumbbell,
-      y: this.dumbbell.y + 260,
-      x: this.dumbbell.x + 140,
-      angle: this.dumbbell.angle + 75,
-      alpha: 0.35,
+      x: this.dumbbell.x + 105,
+      y: this.dumbbell.y + 470,
+      angle: this.dumbbell.angle + 96,
+      alpha: 0.18,
+      duration: 650,
+      ease: 'Cubic.easeIn',
+    });
+    this.tweens.add({
+      targets: this.leftArm,
+      y: this.leftArm.y + 135,
+      angle: -44,
+      alpha: 0.55,
+      duration: 430,
+      ease: 'Cubic.easeIn',
+    });
+    this.tweens.add({
+      targets: this.rightArm,
+      y: this.rightArm.y + 135,
+      angle: 44,
+      alpha: 0.55,
+      duration: 430,
+      ease: 'Cubic.easeIn',
+    });
+    this.tweens.add({
+      targets: this.bird,
+      y: this.bird.y + 32,
+      angle: -6,
+      alpha: 0.65,
       duration: 600,
       ease: 'Cubic.easeIn',
-      onComplete: () => {
-        this.failLevel({
-          title: '哑铃掉落',
-          message: '腿部颤抖超过上限，没能坚持到 30 秒。',
-          allowSkip: false,
-          allowRetry: true,
-        });
-      },
+    });
+    this.time.delayedCall(650, () => {
+      this.failLevel({
+        title: '体力耗尽',
+        message: '体力在 10 秒前耗尽，杠铃掉了下来。',
+        allowSkip: false,
+        allowRetry: true,
+      });
     });
   }
 
   private refresh(): void {
     const config = LEVEL_EIGHT_CONFIG;
-    const ratio = Math.min(1, this.tremor / config.tremor.failureThreshold);
+    const ratio = Math.min(1, Math.max(0, this.stamina / config.stamina.max));
     this.meterFill
       .setDisplaySize(Math.max(1, (config.ui.meterWidth - 8) * ratio), 18)
-      .setTint(ratio > 0.75 ? 0xfb8a78 : ratio > 0.45 ? 0xf6bd55 : 0x5eead4);
+      .setTint(ratio > 0.6 ? 0x5eead4 : ratio > 0.3 ? 0xf6bd55 : 0xfb8a78);
     this.statusText.setText(
       `坚持 ${(Math.min(this.elapsedMs, config.durationMs) / 1_000).toFixed(1)} / ${(config.durationMs / 1_000).toFixed(0)} 秒`,
     );
-    this.meterText.setText(`腿部颤抖 ${this.tremor.toFixed(0)} / ${config.tremor.failureThreshold}`);
-    this.dangerVignette.setAlpha(Math.max(0, (ratio - 0.55) / 0.45) * 0.55);
+    this.staminaText
+      .setText(`体力 ${this.stamina.toFixed(0)} / ${config.stamina.max}`)
+      .setColor(ratio <= 0.3 ? '#fb8a78' : '#f4bf4f');
   }
 }
 

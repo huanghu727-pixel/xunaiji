@@ -7,42 +7,64 @@ const CANVAS_OPTION_POINTS = [
   { x: 790, y: 535 },
 ] as const;
 
+async function skipVideoScreen(
+  page: Page,
+  kind: string,
+  sourcePart: string,
+): Promise<void> {
+  await expect(page.locator('.video-screen')).toHaveAttribute('data-screen', kind);
+  await expect(page.locator('.video-screen .video-label')).toHaveCount(0);
+  await expect(page.locator('.video-screen .video-caption')).toHaveCount(0);
+  await expect
+    .poll(() => page.locator('.story-video source').getAttribute('src'))
+    .toContain(sourcePart);
+  await page.getByRole('button', { name: '跳过', exact: true }).click();
+}
+
 async function enterFirstLevel(page: Page): Promise<void> {
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
+  await expect(page).toHaveTitle('Kiwi寻爱记');
+  await expect(page.locator('.game-title')).toHaveText('Kiwi寻爱记');
   await page.getByRole('button', { name: '开始游戏' }).click();
-  await page.getByRole('button', { name: '跳过开头' }).click();
+  await skipVideoScreen(page, 'levelOneIntro', 'level-01-intro.mp4');
   await expect(page.locator('canvas')).toBeVisible();
   await page.locator('canvas').click({ position: { x: 640, y: 600 } });
 }
 
-async function jumpFiveTimes(page: Page): Promise<void> {
-  for (let index = 0; index < 5; index += 1) {
+async function crossLowObstacleWithClock(page: Page): Promise<void> {
+  await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(300);
+  await page.keyboard.down('ArrowUp');
+  await page.clock.runFor(90);
+  await page.keyboard.up('ArrowUp');
+  await page.clock.runFor(650);
+  await page.keyboard.up('ArrowRight');
+  await page.clock.runFor(400);
+}
+
+async function touchHighObstacleWithClock(page: Page): Promise<void> {
+  await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(900);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowLeft');
+  await page.clock.runFor(300);
+  await page.keyboard.up('ArrowLeft');
+  await page.clock.runFor(650);
+}
+
+async function practiceJumpTimes(page: Page, count: number): Promise<void> {
+  for (let index = 0; index < count; index += 1) {
     await page.keyboard.down('ArrowUp');
-    await page.waitForTimeout(90);
+    await page.clock.runFor(30);
     await page.keyboard.up('ArrowUp');
-    await page.waitForTimeout(850);
+    await page.clock.runFor(1_550);
   }
 }
 
-async function crossLowObstacle(page: Page): Promise<void> {
-  await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(300);
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(90);
-  await page.keyboard.up('ArrowUp');
-  await page.waitForTimeout(650);
-  await page.keyboard.up('ArrowRight');
-  await page.waitForTimeout(400);
-}
-
-async function touchHighObstacle(page: Page): Promise<void> {
-  await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(900);
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(300);
-  await page.keyboard.up('ArrowLeft');
-  await page.waitForTimeout(650);
+async function skipFourthLevelIntro(page: Page): Promise<void> {
+  await skipVideoScreen(page, 'phaseTwoIntro', 'phase-02-intro.mp4');
+  await skipVideoScreen(page, 'levelFourIntro', 'level-04-intro.mp4');
 }
 
 async function startSecondLevelFromSavedProgress(page: Page): Promise<void> {
@@ -63,7 +85,9 @@ async function startSecondLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 2 关' }).click();
+  await skipVideoScreen(page, 'levelTwoIntro', 'level-02-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('学讲故事');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -92,7 +116,9 @@ async function startThirdLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 3 关' }).click();
+  await skipVideoScreen(page, 'levelThreeIntro', 'level-03-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('戒掉久睡');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -125,7 +151,9 @@ async function startFourthLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 4 关' }).click();
+  await skipFourthLevelIntro(page);
   await expect(page.locator('.hud-title')).toHaveText('业绩第一');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -147,7 +175,9 @@ async function startFifthLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 5 关' }).click();
+  await skipVideoScreen(page, 'levelFiveIntro', 'level-05-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('成为大款');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -170,7 +200,10 @@ async function startSixthLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 6 关' }).click();
+  await skipVideoScreen(page, 'phaseThreeIntro', 'phase-03-intro.mp4');
+  await skipVideoScreen(page, 'levelSixIntro', 'level-06-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('飙车');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -194,7 +227,9 @@ async function startSeventhLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 7 关' }).click();
+  await skipVideoScreen(page, 'levelSevenIntro', 'level-07-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('鬼屋探险');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -219,7 +254,9 @@ async function startEighthLevelFromSavedProgress(page: Page): Promise<void> {
     );
   });
   await page.goto('/');
+  await skipVideoScreen(page, 'intro', 'intro.mp4');
   await page.getByRole('button', { name: '继续游戏 · 第 8 关' }).click();
+  await skipVideoScreen(page, 'levelEightIntro', 'level-08-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('健身');
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -239,18 +276,34 @@ async function chooseOptionAndWaitForFailure(
   ).toBeVisible();
 }
 
-test('第一关跳过只推进一次并进入第二关', async ({ page }) => {
+test('第一关伤痕满 3 时按跳跃能力决定必须重试或允许跳过', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
+  await page.clock.install();
   await enterFirstLevel(page);
-  await jumpFiveTimes(page);
-  await crossLowObstacle(page);
+  await page.clock.runFor(100);
+  await crossLowObstacleWithClock(page);
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    await touchHighObstacle(page);
+    await touchHighObstacleWithClock(page);
   }
 
+  await page.clock.runFor(50);
+  await expect(page.getByRole('heading', { name: '练习失败' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '重试' }).click();
+  await page.clock.runFor(100);
+  await crossLowObstacleWithClock(page);
+  await practiceJumpTimes(page, 20);
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await touchHighObstacleWithClock(page);
+  }
+
+  await page.clock.runFor(50);
   await expect(page.getByRole('heading', { name: '练习失败' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
   await expect(page.getByRole('button', { name: '跳过' })).toBeVisible();
@@ -262,6 +315,7 @@ test('第一关跳过只推进一次并进入第二关', async ({ page }) => {
     (button as HTMLElement).click();
   });
 
+  await skipVideoScreen(page, 'levelTwoIntro', 'level-02-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('学讲故事');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
@@ -303,6 +357,7 @@ test('第二关故事隐藏后才可作答，尝试四项后只显示跳过并�
   expect(await page.evaluate(() => localStorage.getItem('xunaiji.progress.v1'))).not.toBeNull();
 
   await page.getByRole('button', { name: '跳过' }).click();
+  await skipVideoScreen(page, 'levelThreeIntro', 'level-03-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('戒掉久睡');
 
   const saved = await page.evaluate(() => {
@@ -326,17 +381,17 @@ test('第三关未满 15 秒无跳过，坚持超过 15 秒后最终闭眼可跳
 
   await page.getByRole('button', { name: '重试' }).click();
   await page.clock.runFor(500);
-  for (let index = 0; index < 135; index += 1) {
+  for (let index = 0; index < 70; index += 1) {
     await page.mouse.click(640, 400);
     await page.clock.runFor(230);
   }
-  await page.clock.runFor(12_000);
 
   await expect(page.getByRole('heading', { name: '眼睛完全闭上了' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
   await expect(page.getByRole('button', { name: '跳过' })).toBeVisible();
 
   await page.getByRole('button', { name: '跳过' }).click();
+  await skipFourthLevelIntro(page);
   await expect(page.locator('.hud-title')).toHaveText('业绩第一');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
@@ -345,25 +400,28 @@ test('第三关未满 15 秒无跳过，坚持超过 15 秒后最终闭眼可跳
   expect(saved.completed['level-03-sleep'].completionKind).toBe('skipped');
   expect(pageErrors).toEqual([]);
 });
-test('第四关失败无跳过，维持安全高度三十秒后正常通关', async ({ page }) => {
+test('第四关越线失败无跳过，单按钮做工作并保持十秒后通关', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await startFourthLevelFromSavedProgress(page);
 
   await page.clock.runFor(15_000);
-  await expect(page.getByRole('heading', { name: '文件高度失控' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '工作文件越过安全线' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
   await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '重试' }).click();
   await page.clock.runFor(500);
-  for (let index = 0; index < 7; index += 1) {
-    await page.clock.runFor(4_000);
-    await page.mouse.click(970, 560);
+  for (let index = 0; index < 4; index += 1) {
+    await page.clock.runFor(2_000);
+    await page.mouse.click(960, 430);
   }
   await page.clock.runFor(2_500);
 
+  await expect(page.getByRole('heading', { name: '本关完成' })).toBeVisible();
+  await page.getByRole('button', { name: '下一关' }).click();
+  await skipVideoScreen(page, 'levelFiveIntro', 'level-05-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('成为大款');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
@@ -372,25 +430,36 @@ test('第四关失败无跳过，维持安全高度三十秒后正常通关', as
   expect(saved.completed['level-04-performance'].completionKind).toBe('completed');
   expect(pageErrors).toEqual([]);
 });
-test('第五关数值越界无跳过，合理购物维持二十秒后通关', async ({ page }) => {
+test('第五关生命耗尽或负债超线均失败，购买回血后保持十秒通关', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await startFifthLevelFromSavedProgress(page);
+  await page.clock.runFor(9_000);
 
-  await page.clock.runFor(12_000);
-  await expect(page.getByRole('heading', { name: '财务状态失控' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '生命耗尽' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
   await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '重试' }).click();
   await page.clock.runFor(500);
-  for (let index = 0; index < 7; index += 1) {
-    await page.clock.runFor(3_000);
-    await page.mouse.click(220, 290);
-  }
-  await page.clock.runFor(2_000);
+  await page.mouse.click(220, 250);
+  await page.clock.runFor(300);
+  await page.mouse.click(220, 250);
 
+  await expect(page.getByRole('heading', { name: '负债超过安全线' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '重试' }).click();
+  await page.clock.runFor(2_000);
+  await page.mouse.click(220, 250);
+  await page.clock.runFor(8_500);
+
+  await expect(page.getByRole('heading', { name: '本关完成' })).toBeVisible();
+  await page.getByRole('button', { name: '下一关' }).click();
+  await skipVideoScreen(page, 'phaseThreeIntro', 'phase-03-intro.mp4');
+  await skipVideoScreen(page, 'levelSixIntro', 'level-06-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('飙车');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
@@ -399,29 +468,26 @@ test('第五关数值越界无跳过，合理购物维持二十秒后通关', as
   expect(saved.completed['level-05-wealth'].completionKind).toBe('completed');
   expect(pageErrors).toEqual([]);
 });
-test('第六关超时无跳过，加速抵达终点后正常通关', async ({ page }) => {
+test('第六关撞到车辆立即失败，重试后仍可继续挑战', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await startSixthLevelFromSavedProgress(page);
 
-  await page.clock.runFor(31_000);
-  await expect(page.getByRole('heading', { name: '倒计时结束' })).toBeVisible();
+  // 首辆交通车固定在左侧车道出现，先把玩家车辆移入该车道。
+  await page.keyboard.down('ArrowLeft');
+  await page.clock.runFor(1_200);
+  await page.keyboard.up('ArrowLeft');
+  await page.clock.runFor(6_000);
+
+  await expect(page.getByRole('heading', { name: '发生碰撞' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
   await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '重试' }).click();
   await page.clock.runFor(500);
-  await page.keyboard.down('ArrowUp');
-  await page.clock.runFor(25_000);
-  await page.keyboard.up('ArrowUp');
-
-  await expect(page.locator('.hud-title')).toHaveText('鬼屋探险');
-  const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('xunaiji.progress.v1');
-    return raw ? JSON.parse(raw) : null;
-  });
-  expect(saved.completed['level-06-racing'].completionKind).toBe('completed');
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '发生碰撞' })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 test('第七关勇气耗尽无跳过，第一视角抵达出口后通关', async ({ page }) => {
@@ -447,6 +513,9 @@ test('第七关勇气耗尽无跳过，第一视角抵达出口后通关', async
   await page.clock.runFor(4_200);
   await page.keyboard.up('ArrowUp');
 
+  await expect(page.getByRole('heading', { name: '本关完成' })).toBeVisible();
+  await page.getByRole('button', { name: '下一关' }).click();
+  await skipVideoScreen(page, 'levelEightIntro', 'level-08-intro.mp4');
   await expect(page.locator('.hud-title')).toHaveText('健身');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
@@ -455,32 +524,44 @@ test('第七关勇气耗尽无跳过，第一视角抵达出口后通关', async
   expect(saved.completed['level-07-haunted-house'].completionKind).toBe('completed');
   expect(pageErrors).toEqual([]);
 });
-test('第八关哑铃掉落无跳过，快速点击坚持三十秒后完成全流程', async ({ page }) => {
+test('第八关体力耗尽无跳过，快速点击坚持十秒后完成全流程', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await startEighthLevelFromSavedProgress(page);
 
   await page.clock.runFor(4_000);
-  await expect(page.getByRole('heading', { name: '哑铃掉落' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '体力耗尽' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible();
   await expect(page.getByRole('button', { name: '跳过' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '重试' }).click();
   await page.clock.runFor(500);
-  for (let index = 0; index < 167; index += 1) {
+  for (let index = 0; index < 52; index += 1) {
     await page.mouse.click(640, 400);
-    await page.clock.runFor(181);
+    await page.clock.runFor(200);
   }
 
-  await expect(page.getByRole('button', { name: '跳过结尾' })).toBeVisible();
+  await expect(page.locator('.video-screen')).toHaveAttribute('data-screen', 'eighthEnding');
+  await expect(page.locator('.video-screen .video-label')).toHaveCount(0);
+  await expect(page.locator('.video-screen .video-caption')).toHaveCount(0);
+  await expect(page.locator('.video-screen .video-frame-note')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '跳过', exact: true })).toBeVisible();
+  await expect
+    .poll(() => page.locator('.story-video source').getAttribute('src'))
+    .toContain('level-08-ending.mp4');
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('xunaiji.progress.v1');
     return raw ? JSON.parse(raw) : null;
   });
   expect(saved.completed['level-08-fitness'].completionKind).toBe('completed');
 
-  await page.getByRole('button', { name: '跳过结尾' }).click();
+  await page.getByRole('button', { name: '跳过', exact: true }).click();
+  await expect(page.locator('.video-screen')).toHaveAttribute('data-screen', 'outro');
+  await expect
+    .poll(() => page.locator('.story-video source').getAttribute('src'))
+    .toContain('outro.mp4');
+  await page.getByRole('button', { name: '跳过', exact: true }).click();
   await expect(page.getByRole('heading', { name: '通关完成' })).toBeVisible();
   await expect(page.locator('.ending-stat-value').first()).toHaveText('8');
   expect(pageErrors).toEqual([]);

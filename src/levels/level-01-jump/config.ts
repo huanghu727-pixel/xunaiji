@@ -34,7 +34,7 @@ export const LEVEL_ONE_CONFIG = {
   jumpPractice: {
     initialHeightUnits: 3,
     maxHeightUnits: 10,
-    pressesPerUpgrade: 5,
+    pressesPerUpgrade: 2,
   },
   damage: {
     requiredScars: 3,
@@ -43,14 +43,14 @@ export const LEVEL_ONE_CONFIG = {
     knockbackY: -260,
   },
   ui: {
-    panelX: 180,
-    panelY: 20,
-    panelImageX: 154,
-    panelImageY: 8,
-    panelWidth: 470,
-    panelHeight: 184,
-    scarIconSize: 26,
-    scarIconGap: 6,
-    scarIconTextGap: 14,
+    panelX: 224,
+    panelY: 28,
+    panelImageX: 200,
+    panelImageY: 10,
+    panelWidth: 430,
+    panelHeight: 160,
+    scarIconSize: 22,
+    scarIconGap: 5,
+    scarIconTextGap: 12,
   },
 } as const;

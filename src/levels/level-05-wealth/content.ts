@@ -1,6 +1,12 @@
+export interface ProductContent {
+  readonly id: string;
+  readonly label: string;
+  readonly debtGain: number;
+}
+
 export const PRODUCTS = [
-  { id: 'product-jacket', label: '占位外套' },
-  { id: 'product-mug', label: '占位水杯' },
-  { id: 'product-bag', label: '占位提包' },
-  { id: 'product-towel', label: '占位毛巾' },
-] as const;
+  { id: 'product-jacket', label: '复古外套', debtGain: 6 },
+  { id: 'product-mug', label: '手作陶杯', debtGain: 6 },
+  { id: 'product-bag', label: '通勤提包', debtGain: 6 },
+  { id: 'product-towel', label: '柔软毛巾', debtGain: 6 },
+] as const satisfies readonly ProductContent[];

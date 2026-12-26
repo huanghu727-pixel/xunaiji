@@ -1,6 +1,12 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { createPixelTexture, PIXEL_COLORS as C } from '../../../shared/assets/pixelArt';
-import { ASSET_KEYS, SHARED_HEAD_ASSET_KEY } from './assetCatalog';
+import {
+  ASSET_KEYS,
+  EYE_STATE_FRAME_COUNT,
+  EYE_STATE_FRAME_HEIGHT,
+  EYE_STATE_FRAME_WIDTH,
+  SHARED_HEAD_ASSET_KEY,
+} from './assetCatalog';
 
 export function preparePlaceholderAssets(scene: Phaser.Scene): void {
   createPixelTexture(scene, ASSET_KEYS.background, 160, 90, (g) => {
@@ -36,19 +42,49 @@ export function preparePlaceholderAssets(scene: Phaser.Scene): void {
     g.fillStyle = C.ink; g.fillRect(8, 6, 59, 33); g.fillRect(13, 3, 49, 39); g.fillStyle = C.brownDark; g.fillRect(10, 8, 55, 29); g.fillRect(15, 5, 45, 35); g.fillStyle = C.paper; g.fillRect(27, 14, 21, 16);
   });
 
-  createPixelTexture(scene, ASSET_KEYS.eyeOpen, 60, 38, (g) => {
-    g.fillStyle = C.ink; g.fillRect(2, 2, 56, 34); g.fillStyle = C.white; g.fillRect(4, 4, 52, 30); g.fillStyle = C.beakShade; g.fillRect(22, 8, 16, 22); g.fillStyle = C.ink; g.fillRect(27, 12, 8, 14); g.fillStyle = C.white; g.fillRect(30, 9, 3, 3);
-  });
-
-  createPixelTexture(scene, ASSET_KEYS.upperLid, 65, 44, (g) => {
-    g.fillStyle = C.ink; g.fillRect(0, 0, 65, 44); g.fillStyle = C.brown; g.fillRect(2, 2, 61, 40); g.fillStyle = C.brownLight; g.fillRect(5, 5, 55, 6); g.fillStyle = C.brownDark; g.fillRect(2, 38, 61, 4);
-  });
-
-  createPixelTexture(scene, ASSET_KEYS.lowerLid, 65, 22, (g) => {
-    g.fillStyle = C.ink; g.fillRect(0, 0, 65, 22); g.fillStyle = C.brown; g.fillRect(2, 2, 61, 18); g.fillStyle = C.brownLight; g.fillRect(6, 4, 53, 4);
-  });
+  createEyeStatePlaceholder(scene);
 
   createPixelTexture(scene, ASSET_KEYS.clickBurst, 45, 45, (g) => {
     g.strokeStyle=C.ink; g.lineWidth=2; g.strokeRect(10, 10, 25, 25); g.strokeStyle=C.amber; g.lineWidth=1; g.strokeRect(12, 12, 21, 21); g.fillStyle = C.amber; g.fillRect(21, 0, 3, 8); g.fillRect(21, 37, 3, 8); g.fillRect(0, 21, 8, 3); g.fillRect(37, 21, 8, 3);
   });
+}
+
+function createEyeStatePlaceholder(scene: Phaser.Scene): void {
+  if (scene.textures.exists(ASSET_KEYS.eyeStates)) {
+    return;
+  }
+  const texture = scene.textures.createCanvas(
+    ASSET_KEYS.eyeStates,
+    EYE_STATE_FRAME_WIDTH * EYE_STATE_FRAME_COUNT,
+    EYE_STATE_FRAME_HEIGHT,
+  );
+  if (!texture) {
+    return;
+  }
+  const g = texture.getContext();
+  g.imageSmoothingEnabled = false;
+  for (let frame = 0; frame < EYE_STATE_FRAME_COUNT; frame += 1) {
+    const x = frame * EYE_STATE_FRAME_WIDTH;
+    const openness = 1 - frame / (EYE_STATE_FRAME_COUNT - 1);
+    g.fillStyle = C.brown;
+    g.fillRect(x, 0, EYE_STATE_FRAME_WIDTH, EYE_STATE_FRAME_HEIGHT);
+    g.fillStyle = C.ink;
+    g.fillRect(x + 4, 4, 118, 70);
+    g.fillStyle = C.white;
+    g.fillRect(x + 10, 12 + (1 - openness) * 26, 106, Math.max(4, 54 * openness));
+    g.fillStyle = C.ink;
+    g.fillRect(x + 40, 30, 46, Math.max(3, 28 * openness));
+  }
+  texture.refresh();
+  for (let frame = 0; frame < EYE_STATE_FRAME_COUNT; frame += 1) {
+    texture.add(
+      frame,
+      0,
+      frame * EYE_STATE_FRAME_WIDTH,
+      EYE_STATE_FRAME_WIDTH,
+      EYE_STATE_FRAME_HEIGHT,
+      0,
+    );
+  }
+  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }

@@ -1,10 +1,15 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
-import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import {
+  ASSET_KEYS,
+  EYE_STATE_FRAME_COUNT,
+  prepareLevelAssets,
+} from './assets/assetCatalog';
 import { LEVEL_THREE_CONFIG } from './config';
 import {
   canSkipSleepAttempt,
   getDarkCircleAlpha,
+  getEyeFrameIndex,
   getSleepClosureRate,
   getSleepStage,
 } from './mechanics';
@@ -26,8 +31,7 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
 };
 
 class SleepLevelScene extends LevelScene {
-  private upperLid!: Phaser.GameObjects.Image;
-  private lowerLid!: Phaser.GameObjects.Image;
+  private eyeSprite!: Phaser.GameObjects.Sprite;
   private darkCircle!: Phaser.GameObjects.Image;
   private statusText!: Phaser.GameObjects.Text;
   private stageText!: Phaser.GameObjects.Text;
@@ -67,31 +71,21 @@ class SleepLevelScene extends LevelScene {
       .image(config.blanket.x, config.blanket.y, ASSET_KEYS.blanket)
       .setOrigin(0.5, 1)
       .setDisplaySize(config.blanket.displayWidth, config.blanket.displayHeight)
-      .setDepth(1);
+      .setDepth(2);
     this.add
       .image(config.head.x, config.head.y, ASSET_KEYS.playerHead)
       .setDisplaySize(config.head.displayWidth, config.head.displayHeight)
-      .setDepth(3);
+      .setDepth(1);
 
     this.darkCircle = this.add
       .image(eye.centerX, eye.centerY + 8, ASSET_KEYS.darkCircle)
       .setDisplaySize(160, 100)
       .setAlpha(0)
-      .setDepth(4);
-    this.add
-      .image(eye.centerX, eye.centerY, ASSET_KEYS.eyeOpen)
+      .setDepth(3);
+    this.eyeSprite = this.add
+      .sprite(eye.centerX, eye.centerY, ASSET_KEYS.eyeStates, 0)
       .setDisplaySize(126, 78)
-      .setDepth(5);
-    this.upperLid = this.add
-      .image(eye.centerX, eye.openTopY, ASSET_KEYS.upperLid)
-      .setOrigin(0.5, 1)
-      .setDisplaySize(150, 60)
-      .setDepth(6);
-    this.lowerLid = this.add
-      .image(eye.centerX, eye.openBottomY, ASSET_KEYS.lowerLid)
-      .setOrigin(0.5, 0)
-      .setDisplaySize(150, 55)
-      .setDepth(6);
+      .setDepth(4);
 
     this.add
       .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
@@ -115,7 +109,7 @@ class SleepLevelScene extends LevelScene {
       .setDepth(100)
       .setScrollFactor(0);
     this.add
-      .text(640, 674, '点击画面撑开眼皮；黑眼圈每深一层，闭合速度都会提高', {
+      .text(640, 690, '点击画面撑开眼皮；坚持到 15 秒后，眼睛仍会完全闭合', {
         ...TEXT_STYLE,
         fontSize: '18px',
         color: '#ffe7a8',
@@ -136,6 +130,11 @@ class SleepLevelScene extends LevelScene {
     this.elapsedMs += delta;
     const rate = getSleepClosureRate(this.elapsedMs, config.closure);
     this.closure = Math.min(1, this.closure + (rate * delta) / 1_000);
+
+    // 到达 15 秒目标后强制完成最终闭眼，避免玩家无限点击把计时拖过目标。
+    if (this.elapsedMs >= config.targetHoldMs) {
+      this.closure = 1;
+    }
     this.updateVisuals();
 
     if (this.closure >= 1) {
@@ -180,10 +179,7 @@ class SleepLevelScene extends LevelScene {
   private updateVisuals(): void {
     const config = LEVEL_THREE_CONFIG;
     const stage = getSleepStage(this.elapsedMs, config.closure);
-    const eye = config.eye;
-    const closureRange = eye.openBottomY - eye.openTopY;
-    this.upperLid.setY(eye.openTopY + this.closure * closureRange);
-    this.lowerLid.setY(eye.openBottomY - this.closure * eye.lowerLidTravelPx);
+    this.eyeSprite.setFrame(getEyeFrameIndex(this.closure, EYE_STATE_FRAME_COUNT));
     this.darkCircle.setAlpha(getDarkCircleAlpha(stage, config.closure.maxStage));
     this.darkCircle.setScale(1 + stage * 0.018);
     this.statusText.setText(
@@ -208,7 +204,7 @@ class SleepLevelScene extends LevelScene {
     this.failLevel({
       title: '眼睛完全闭上了',
       message: reachedSkipThreshold
-        ? `这次坚持了 ${(this.elapsedMs / 1_000).toFixed(1)} 秒，最终眼皮还是闭上了。`
+        ? `眼睛坚持睁开了 ${(this.elapsedMs / 1_000).toFixed(1)} 秒，最终还是闭上了。`
         : `本次坚持 ${(this.elapsedMs / 1_000).toFixed(1)} 秒，还没到 ${targetSeconds} 秒眼皮就完全闭合。`,
       allowSkip: reachedSkipThreshold,
       allowRetry: true,
@@ -220,5 +216,7 @@ const level: LevelDefinition = {
   metadata,
   sceneClass: SleepLevelScene,
 };
+
+
 
 export default level;

@@ -6,32 +6,39 @@ import {
   advanceRaceProgress,
   advanceRaceSpeed,
   getFinishLineY,
+  getRacePaceMultiplier,
+  getTrafficSpawnInterval,
 } from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-06-racing',
   title: '飙车',
   order: 6,
-  summary: '在倒计时结束前穿过车流抵达终点，撞车会减速但不会直接失败。',
+  summary: '持续加速、转向超车并抵达终点，撞到其他车辆会立即失败。',
 };
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
   fontSize: '20px',
-  color: '#241b15',
-  stroke: '#f5efe1',
-  strokeThickness: 2,
+  color: '#fff0c7',
+  stroke: '#241913',
+  strokeThickness: 3,
 };
 
 interface TrafficCar {
   readonly image: Phaser.GameObjects.Image;
-  hit: boolean;
+  readonly laneOffset: number;
+}
+
+interface LaneMark {
+  readonly image: Phaser.GameObjects.Image;
+  readonly laneOffset: number;
 }
 
 class RacingLevelScene extends LevelScene {
   private playerCar!: Phaser.GameObjects.Image;
   private finishLine!: Phaser.GameObjects.Image;
-  private laneMarks: Phaser.GameObjects.Image[] = [];
+  private laneMarks: LaneMark[] = [];
   private trafficCars: TrafficCar[] = [];
   private statusText!: Phaser.GameObjects.Text;
   private countersText!: Phaser.GameObjects.Text;
@@ -42,7 +49,10 @@ class RacingLevelScene extends LevelScene {
   private speed: number = LEVEL_SIX_CONFIG.speed.base;
   private progress = 0;
   private elapsedMs = 0;
-  private lastCollisionAt = Number.NEGATIVE_INFINITY;
+  private overtakes = 0;
+  private steerAngle = 0;
+  private trafficSpawnAccumulatorMs = 0;
+  private nextTrafficLane = 0;
   private finished = false;
 
   public constructor() {
@@ -58,23 +68,41 @@ class RacingLevelScene extends LevelScene {
     this.speed = config.speed.base;
     this.progress = 0;
     this.elapsedMs = 0;
-    this.lastCollisionAt = Number.NEGATIVE_INFINITY;
+    this.overtakes = 0;
+    this.steerAngle = 0;
+    this.trafficSpawnAccumulatorMs = 0;
+    this.nextTrafficLane = 0;
     this.trafficCars = [];
     this.laneMarks = [];
     this.finished = false;
 
-    this.cameras.main.setBackgroundColor('#faf8ef');
-    this.add.image(0, 0, ASSET_KEYS.background).setOrigin(0).setDisplaySize(1280, 720).setDepth(-30);
+    this.cameras.main.setBackgroundColor('#e88448');
     this.add
-      .image(640, 360, ASSET_KEYS.road)
-      .setDisplaySize(config.road.right - config.road.left, 720)
-      .setDepth(-20);
+      .image(0, 0, ASSET_KEYS.background)
+      .setOrigin(0)
+      .setDisplaySize(1280, 720)
+      .setDepth(-30);
+    for (let index = 0; index < 61; index += 1) {
+      this.add
+        .image(640, index * 12 + 6, ASSET_KEYS.roadSegment)
+        .setDisplaySize(config.road.right - config.road.left + 18, 15)
+        .setDepth(-20);
+    }
+    this.add
+      .image(0, 0, ASSET_KEYS.banner)
+      .setOrigin(0)
+      .setDisplaySize(1280, 200)
+      .setDepth(-15);
 
-    [535, 645, 755].forEach((x) => {
+    [-105, -5, 105].forEach((laneOffset) => {
       for (let index = 0; index < 9; index += 1) {
-        this.laneMarks.push(
-          this.add.image(x, index * 86 - 40, ASSET_KEYS.laneMark).setDisplaySize(8, 76).setDepth(-10),
-        );
+        this.laneMarks.push({
+          image: this.add
+            .image(640 + laneOffset, index * 86 - 40, ASSET_KEYS.laneMark)
+            .setDisplaySize(8, 76)
+            .setDepth(-10),
+          laneOffset,
+        });
       }
     });
     this.finishLine = this.add
@@ -87,15 +115,17 @@ class RacingLevelScene extends LevelScene {
       .setDisplaySize(config.road.playerWidth, config.road.playerHeight)
       .setDepth(10);
 
-    this.statusText = this.add.text(28, 82, '', { ...TEXT_STYLE, fontSize: '22px' }).setDepth(100);
+    this.statusText = this.add
+      .text(28, 82, '', { ...TEXT_STYLE, fontSize: '22px' })
+      .setDepth(100);
     this.countersText = this.add
       .text(28, 124, '', { ...TEXT_STYLE, color: '#ffe1a3' })
       .setDepth(100);
     this.add
-      .text(640, 665, '↑ / W 加速　　← / A 向左　　→ / D 向右', {
+      .text(640, 665, '↑ / W 持续加速　　← / A 向左转向　　→ / D 向右转向', {
         ...TEXT_STYLE,
         fontSize: '18px',
-        color: '#5d4939',
+        color: '#fff0c7',
       })
       .setOrigin(0.5)
       .setDepth(100);
@@ -110,11 +140,6 @@ class RacingLevelScene extends LevelScene {
     this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
 
-    this.time.addEvent({
-      delay: config.road.trafficSpawnIntervalMs,
-      loop: true,
-      callback: () => this.spawnTrafficCar(),
-    });
     this.refresh();
   }
 
@@ -125,42 +150,82 @@ class RacingLevelScene extends LevelScene {
     const config = LEVEL_SIX_CONFIG;
     const deltaSeconds = delta / 1_000;
     this.elapsedMs += delta;
-    if (this.elapsedMs >= config.durationMs) {
-      this.failForTimeout();
-      return;
-    }
 
     const left = this.cursors.left.isDown || this.keyA.isDown;
     const right = this.cursors.right.isDown || this.keyD.isDown;
-    const horizontal = Number(right) - Number(left);
-    this.playerCar.x = Phaser.Math.Clamp(
-      this.playerCar.x + horizontal * 330 * deltaSeconds,
-      config.road.left + config.road.playerWidth / 2,
-      config.road.right - config.road.playerWidth / 2,
+    const steering = Number(right) - Number(left);
+    const speedRatio = Phaser.Math.Clamp(
+      (this.speed - config.speed.minimum) /
+        Math.max(0.01, config.speed.max - config.speed.minimum),
+      0,
+      1,
     );
+    const steerTarget =
+      steering * config.road.maxSteerAngleDegrees * (0.42 + speedRatio * 0.58);
+    this.steerAngle = Phaser.Math.Linear(
+      this.steerAngle,
+      steerTarget,
+      Phaser.Math.Clamp(deltaSeconds * config.road.steeringResponse, 0, 1),
+    );
+    this.playerCar.setAngle(this.steerAngle);
+    if (steering !== 0) {
+      this.playerCar.x = Phaser.Math.Clamp(
+        this.playerCar.x +
+          steering *
+            config.road.steeringSpeedPxPerSecond *
+            (0.45 + speedRatio * 0.55) *
+            deltaSeconds,
+        config.road.left + config.road.playerWidth / 2,
+        config.road.right - config.road.playerWidth / 2,
+      );
+    }
+
     const accelerating = this.cursors.up.isDown || this.keyW.isDown;
     this.speed = advanceRaceSpeed(this.speed, accelerating, delta, config.speed);
     this.progress = advanceRaceProgress(this.progress, this.speed, delta);
 
     this.laneMarks.forEach((mark) => {
-      mark.y += this.speed * 28 * deltaSeconds;
-      if (mark.y > 760) {
-        mark.y -= 9 * 86;
+      mark.image.y += this.speed * 28 * deltaSeconds;
+      if (mark.image.y > 760) {
+        mark.image.y -= 9 * 86;
       }
     });
+
+    const pace = getRacePaceMultiplier(
+      this.elapsedMs,
+      config.road.trafficPaceIncreasePerSecond,
+    );
     this.trafficCars.forEach((car) => {
       car.image.y +=
         (config.road.trafficFallBasePxPerSecond + this.speed * config.road.trafficFallSpeedFactor) *
+        pace *
         deltaSeconds;
     });
     this.trafficCars = this.trafficCars.filter((car) => {
       if (car.image.y > 760) {
+        this.overtakes += 1;
         car.image.destroy();
         return false;
       }
       return true;
     });
+
+    this.trafficSpawnAccumulatorMs += delta;
+    const spawnInterval = getTrafficSpawnInterval(
+      config.road.trafficSpawnIntervalMs,
+      config.road.minimumTrafficSpawnIntervalMs,
+      config.road.trafficSpawnDecreasePerSecond,
+      this.elapsedMs,
+    );
+    if (this.trafficSpawnAccumulatorMs >= spawnInterval) {
+      this.trafficSpawnAccumulatorMs -= spawnInterval;
+      this.spawnTrafficCar();
+    }
+
     this.checkTrafficCollisions();
+    if (this.finished) {
+      return;
+    }
 
     const finishY = getFinishLineY(
       this.progress / config.trackLength,
@@ -185,29 +250,25 @@ class RacingLevelScene extends LevelScene {
     }
     const config = LEVEL_SIX_CONFIG;
     const laneXs = config.road.laneXs;
-    const x = laneXs[Phaser.Math.Between(0, laneXs.length - 1)] ?? 640;
+    const laneX = laneXs[this.nextTrafficLane % laneXs.length] ?? 640;
+    this.nextTrafficLane += 1;
+    const laneOffset = laneX - 640;
     const image = this.add
-      .image(x, -100, ASSET_KEYS.trafficCar)
+      .image(laneX, -100, ASSET_KEYS.trafficCar)
       .setDisplaySize(config.road.trafficWidth, config.road.trafficHeight)
       .setDepth(8);
-    this.trafficCars.push({ image, hit: false });
+    this.trafficCars.push({ image, laneOffset });
   }
 
   private checkTrafficCollisions(): void {
     const config = LEVEL_SIX_CONFIG;
-    if (this.time.now - this.lastCollisionAt < config.road.collisionCooldownMs) {
-      return;
-    }
     const playerBounds = new Phaser.Geom.Rectangle(
       this.playerCar.x - config.road.playerWidth * 0.36,
       this.playerCar.y - config.road.playerHeight * 0.38,
       config.road.playerWidth * 0.72,
       config.road.playerHeight * 0.76,
     );
-    const hitCar = this.trafficCars.find((car) => {
-      if (car.hit) {
-        return false;
-      }
+    const hit = this.trafficCars.some((car) => {
       const bounds = new Phaser.Geom.Rectangle(
         car.image.x - config.road.trafficWidth * 0.36,
         car.image.y - config.road.trafficHeight * 0.38,
@@ -216,57 +277,28 @@ class RacingLevelScene extends LevelScene {
       );
       return Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds);
     });
-    if (!hitCar) {
-      return;
+    if (hit) {
+      this.finished = true;
+      this.failLevel({
+        title: '发生碰撞',
+        message: '撞上了其他车辆，本关挑战失败。',
+        allowSkip: false,
+        allowRetry: true,
+      });
     }
-    hitCar.hit = true;
-    this.lastCollisionAt = this.time.now;
-    this.speed = Math.max(config.speed.base, this.speed - config.road.collisionSpeedPenalty);
-    this.showCollisionFlash();
-  }
-
-  private showCollisionFlash(): void {
-    const flash = this.add
-      .image(this.playerCar.x, this.playerCar.y, ASSET_KEYS.collisionFlash)
-      .setDisplaySize(180, 180)
-      .setDepth(20)
-      .setAlpha(0.9);
-    this.playerCar.setTint(0xff9a7f);
-    this.time.delayedCall(180, () => {
-      if (this.playerCar.active) {
-        this.playerCar.clearTint();
-      }
-    });
-    this.tweens.add({
-      targets: flash,
-      alpha: 0,
-      scaleX: 1.35,
-      scaleY: 1.35,
-      duration: 260,
-      onComplete: () => flash.destroy(),
-    });
-  }
-
-  private failForTimeout(): void {
-    if (this.finished) {
-      return;
-    }
-    this.finished = true;
-    this.failLevel({
-      title: '倒计时结束',
-      message: `距离终点还差 ${Math.max(0, LEVEL_SIX_CONFIG.trackLength - this.progress).toFixed(0)} 个赛道单位。`,
-      allowSkip: false,
-      allowRetry: true,
-    });
   }
 
   private refresh(): void {
     const config = LEVEL_SIX_CONFIG;
+    const pace = getRacePaceMultiplier(
+      this.elapsedMs,
+      config.road.trafficPaceIncreasePerSecond,
+    );
     this.statusText.setText(
-      `倒计时 ${Math.max(0, (config.durationMs - this.elapsedMs) / 1_000).toFixed(1)} 秒 · 车速 ${this.speed.toFixed(1)}`,
+      `用时 ${(this.elapsedMs / 1_000).toFixed(1)} 秒 · 车速 ${this.speed.toFixed(1)}`,
     );
     this.countersText.setText(
-      `赛道进度 ${Math.min(100, (this.progress / config.trackLength) * 100).toFixed(0)}%`,
+      `赛程 ${Math.min(100, (this.progress / config.trackLength) * 100).toFixed(0)}% · 超车 ${this.overtakes} 次 · 节奏 ${pace.toFixed(2)}x`,
     );
   }
 }

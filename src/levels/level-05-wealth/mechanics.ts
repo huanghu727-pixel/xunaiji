@@ -1,43 +1,53 @@
-export interface WealthStats {
-  readonly debt: number;
-  readonly life: number;
-}
-
-export interface WealthRules {
+export interface DebtRules {
   readonly debtDecayPerSecond: number;
-  readonly lifeDecayPerSecond: number;
   readonly purchaseDebtGain: number;
-  readonly purchaseLifeGain: number;
-  readonly debtFailureThreshold: number;
-  readonly lifeFailureThreshold: number;
+  readonly debtLimit: number;
 }
 
-export function advanceWealthDecay(
-  stats: WealthStats,
-  rules: WealthRules,
+export function advanceDebtDecay(
+  debt: number,
+  rules: DebtRules,
   deltaMs: number,
-): WealthStats {
-  const seconds = Math.max(0, deltaMs) / 1_000;
-  return {
-    debt: stats.debt - rules.debtDecayPerSecond * seconds,
-    life: stats.life - rules.lifeDecayPerSecond * seconds,
-  };
+): number {
+  return Math.max(0, debt - rules.debtDecayPerSecond * (Math.max(0, deltaMs) / 1_000));
 }
 
-export function applyPurchase(stats: WealthStats, rules: WealthRules): WealthStats {
-  return {
-    debt: stats.debt + rules.purchaseDebtGain,
-    life: stats.life + rules.purchaseLifeGain,
-  };
+export function applyPurchase(debt: number, debtGain: number): number {
+  return debt + Math.max(0, debtGain);
 }
 
-export function hasWealthFailed(stats: WealthStats, rules: WealthRules): boolean {
-  return (
-    stats.debt >= rules.debtFailureThreshold ||
-    stats.life <= rules.lifeFailureThreshold
+export function hasDebtFailed(debt: number, debtLimit: number): boolean {
+  return debt >= debtLimit;
+}
+
+export function getDebtRatio(debt: number, displayMax: number): number {
+  return Math.min(1, Math.max(0, debt / displayMax));
+}
+
+export interface HealthRules {
+  readonly drainPerSecond: number;
+}
+
+export function advanceHealth(
+  current: number,
+  rules: HealthRules,
+  deltaMs: number,
+): number {
+  return Math.max(
+    0,
+    current - rules.drainPerSecond * (Math.max(0, deltaMs) / 1_000),
   );
 }
 
-export function isWealthSafe(stats: WealthStats, rules: WealthRules): boolean {
-  return !hasWealthFailed(stats, rules);
+export function restoreHealth(current: number, amount: number, max: number): number {
+  return Math.min(Math.max(0, max), current + Math.max(0, amount));
+}
+
+export function hasHealthFailed(current: number): boolean {
+  return current <= 0;
+}
+
+export function getHealthRatio(current: number, max: number): number {
+  if (max <= 0) return 0;
+  return Math.min(1, Math.max(0, current / max));
 }

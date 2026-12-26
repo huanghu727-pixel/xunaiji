@@ -385,6 +385,11 @@ button:focus-visible {
   pointer-events: none;
 }
 
+.video-topbar--skip-only {
+  justify-content: flex-end;
+  background: none;
+}
+
 .video-topbar > * {
   pointer-events: auto;
 }
@@ -1393,4 +1398,48 @@ button:focus-visible {
 }
 .title-menu .game-title-line {
   display: block;
+}
+.level-complete-screen {
+  background:
+    linear-gradient(90deg, rgba(245, 239, 225, 0.97), rgba(245, 239, 225, 0.8)),
+    repeating-linear-gradient(0deg, rgba(33, 25, 19, 0.05) 0 2px, transparent 2px 16px);
+}
+
+.level-complete-card {
+  border-color: #211913;
+}
+
+.level-complete-screen .eyebrow {
+  margin-bottom: 0.75rem;
+}
+
+.level-complete-stats {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: center;
+  margin-top: 1.35rem;
+}
+
+.level-complete-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 9rem;
+  padding: 0.7rem 1rem;
+  background: #e7d4ad;
+  border: 3px solid #211913;
+  box-shadow: 3px 3px 0 #211913;
+}
+
+.level-complete-stat-value {
+  color: #9c4938;
+  font-family: "Courier New", monospace;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+.level-complete-stat-label {
+  color: #5d4939;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
 }

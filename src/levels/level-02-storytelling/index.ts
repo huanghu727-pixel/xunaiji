@@ -126,48 +126,70 @@ class StorytellingLevelScene extends LevelScene {
       .image(config.story.bookX, config.story.bookY, ASSET_KEYS.storyBook)
       .setDisplaySize(config.story.bookWidth, config.story.bookHeight);
     const label = this.add
-      .text(config.story.bookX, config.story.bookY - config.story.bookHeight / 2 + 42, STORY_CONTENT.label, {
+      .text(config.story.leftPageX, config.story.labelY, STORY_CONTENT.label, {
         ...TEXT_STYLE,
-        fontSize: '17px',
+        fontSize: '13px',
         color: '#7c4b3e',
         strokeThickness: 0,
       })
       .setOrigin(0.5);
     const title = this.add
-      .text(config.story.bookX, config.story.bookY - 102, STORY_CONTENT.title, {
+      .text(config.story.leftPageX, config.story.titleY, STORY_CONTENT.title, {
         ...TEXT_STYLE,
         fontFamily: '"Noto Serif CJK SC", "Songti SC", serif',
-        fontSize: '32px',
+        fontSize: '28px',
         color: '#4e3029',
         strokeThickness: 0,
       })
       .setOrigin(0.5);
-    const body = this.add
-      .text(config.story.bookX, config.story.bookY + 42, STORY_CONTENT.paragraphs.join('\n'), {
-        ...TEXT_STYLE,
-        fontSize: '19px',
-        color: '#503b32',
-        strokeThickness: 0,
-        align: 'center',
-        lineSpacing: 8,
-        wordWrap: { width: 680, useAdvancedWrap: true },
-      })
-      .setOrigin(0.5);
+    const pageLineStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      ...TEXT_STYLE,
+      fontSize: '17px',
+      color: '#503b32',
+      strokeThickness: 0,
+      align: 'center',
+    };
+    const leftPageLines = STORY_CONTENT.leftPageLines.map((line, index) =>
+      this.add
+        .text(
+          config.story.leftPageX,
+          config.story.firstLineY + index * config.story.lineSpacing,
+          line,
+          pageLineStyle,
+        )
+        .setOrigin(0.5),
+    );
+    const rightPageLines = STORY_CONTENT.rightPageLines.map((line, index) =>
+      this.add
+        .text(
+          config.story.rightPageX,
+          config.story.firstLineY + index * config.story.lineSpacing,
+          line,
+          pageLineStyle,
+        )
+        .setOrigin(0.5),
+    );
     this.countdownText = this.add
       .text(
         config.story.bookX,
-        config.story.bookY + 150,
+        config.story.countdownY,
         `故事将在 ${this.remainingStorySeconds} 秒后隐藏`,
         {
-          ...TEXT_STYLE,
-          fontSize: '18px',
-          color: '#8b4f3f',
-          strokeThickness: 0,
+          ...HUD_TEXT_STYLE,
+          fontSize: '16px',
+          color: '#f4bf4f',
         },
       )
       .setOrigin(0.5);
 
-    container.add([book, label, title, body, this.countdownText]);
+    container.add([
+      book,
+      label,
+      title,
+      ...leftPageLines,
+      ...rightPageLines,
+      this.countdownText,
+    ]);
     this.storyContainer = container;
 
     this.countdownEvent = this.time.addEvent({

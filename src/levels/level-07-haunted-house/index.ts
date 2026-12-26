@@ -1,11 +1,18 @@
 import type { LevelDefinition, LevelMetadata } from '../../game/contracts';
 import { LevelScene } from '../../game/LevelScene';
-import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
+import {
+  ASSET_KEYS,
+  getRaycastWallFrame,
+  prepareLevelAssets,
+  prepareRaycastWallFrames,
+} from './assets/assetCatalog';
 import { HAUNTED_MAP, LEVEL_SEVEN_CONFIG } from './config';
 import {
   drainCourage,
   getDistance,
+  getAngleFromDrag,
   getGhostPosition,
+  getWallTextureU,
   isWall,
   type Point,
 } from './mechanics';
@@ -30,6 +37,7 @@ interface RayHit {
   readonly cellX: number;
   readonly cellY: number;
   readonly side: 0 | 1;
+  readonly textureU: number;
 }
 
 class HauntedHouseLevelScene extends LevelScene {
@@ -37,12 +45,14 @@ class HauntedHouseLevelScene extends LevelScene {
     x: LEVEL_SEVEN_CONFIG.player.startX,
     y: LEVEL_SEVEN_CONFIG.player.startY,
   };
-  private angle = LEVEL_SEVEN_CONFIG.player.startAngle;
+  private angle: number = LEVEL_SEVEN_CONFIG.player.startAngle;
   private courage: number = LEVEL_SEVEN_CONFIG.courage.max;
   private elapsedMs = 0;
   private wallSlices: Phaser.GameObjects.Image[] = [];
   private ghostImages: Phaser.GameObjects.Image[] = [];
   private ghostPositions: Point[] = [];
+  private dragStartX: number | null = null;
+  private dragStartAngle: number = 0;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA!: Phaser.Input.Keyboard.Key;
   private keyD!: Phaser.Input.Keyboard.Key;
@@ -72,7 +82,12 @@ class HauntedHouseLevelScene extends LevelScene {
     this.wallSlices = [];
     this.ghostImages = [];
     this.ghostPositions = [];
+    this.dragStartX = null;
+    this.dragStartAngle = 0;
     this.finished = false;
+
+    prepareRaycastWallFrames(this, ASSET_KEYS.wallSlice, config.view.rayCount);
+    prepareRaycastWallFrames(this, ASSET_KEYS.exitWall, config.view.rayCount);
 
     this.cameras.main.setBackgroundColor('#100d18');
     this.add
@@ -101,7 +116,6 @@ class HauntedHouseLevelScene extends LevelScene {
       );
     });
     this.ghostPositions = config.ghosts.map((ghost) => getGhostPosition(ghost, 0));
-
     this.dangerVignette = this.add
       .image(0, 0, ASSET_KEYS.dangerVignette)
       .setOrigin(0)
@@ -120,8 +134,16 @@ class HauntedHouseLevelScene extends LevelScene {
         color: '#ffe1a3',
       })
       .setDepth(100);
+    this.add
+      .text(640, 690, '鼠标：按住并左右拖动转向　　W / ↑ 前进', {
+        ...TEXT_STYLE,
+        fontSize: '16px',
+        color: '#ffe1a3',
+      })
+      .setOrigin(0.5)
+      .setDepth(100);
     this.warningText = this.add
-      .text(640, 650, '幽灵靠近时请立刻转向；抵达发光的出口即可离开', {
+      .text(640, 650, '幽灵靠近时请立刻转向；抵达发光的出口墙面即可离开', {
         ...TEXT_STYLE,
         fontSize: '17px',
         color: '#c4adcf',
@@ -138,6 +160,10 @@ class HauntedHouseLevelScene extends LevelScene {
     this.keyA = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
+    this.input.on('pointerdown', this.handlePointerDown, this);
+    this.input.on('pointermove', this.handlePointerMove, this);
+    this.input.on('pointerup', this.handlePointerUp, this);
+    this.input.on('gameout', this.handlePointerUp, this);
     this.renderView(0);
     this.refreshHud();
   }
@@ -150,9 +176,9 @@ class HauntedHouseLevelScene extends LevelScene {
     const deltaSeconds = delta / 1_000;
     this.elapsedMs += delta;
 
-    const turn = Number(this.cursors.right.isDown || this.keyD.isDown) -
+    const keyboardTurn = Number(this.cursors.right.isDown || this.keyD.isDown) -
       Number(this.cursors.left.isDown || this.keyA.isDown);
-    this.angle += turn * config.player.turnSpeedRadiansPerSecond * deltaSeconds;
+    this.angle += keyboardTurn * config.player.turnSpeedRadiansPerSecond * deltaSeconds;
 
     if (this.cursors.up.isDown || this.keyW.isDown) {
       const move = config.player.moveSpeed * deltaSeconds;
@@ -189,6 +215,37 @@ class HauntedHouseLevelScene extends LevelScene {
     }
   }
 
+  protected teardownLevel(): void {
+    this.input.off('pointerdown', this.handlePointerDown, this);
+    this.input.off('pointermove', this.handlePointerMove, this);
+    this.input.off('pointerup', this.handlePointerUp, this);
+    this.input.off('gameout', this.handlePointerUp, this);
+  }
+
+  private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
+    if (this.finished) {
+      return;
+    }
+    this.dragStartX = pointer.x;
+    this.dragStartAngle = this.angle;
+  };
+
+  private readonly handlePointerMove = (pointer: Phaser.Input.Pointer): void => {
+    if (!pointer.isDown || this.dragStartX === null || this.finished) {
+      return;
+    }
+    this.angle = getAngleFromDrag(
+      this.dragStartAngle,
+      this.dragStartX,
+      pointer.x,
+      LEVEL_SEVEN_CONFIG.player.mouseTurnRadiansPerPixel,
+    );
+  };
+
+  private readonly handlePointerUp = (): void => {
+    this.dragStartX = null;
+  };
+
   private handleGhostCollisions(): void {
     const config = LEVEL_SEVEN_CONFIG;
     if (this.time.now - this.lastGhostHitAt < config.courage.collisionCooldownMs) {
@@ -222,8 +279,13 @@ class HauntedHouseLevelScene extends LevelScene {
       const lineHeight = Math.min(720, 720 / Math.max(0.05, hit.distance));
       const isExitWall =
         hit.cellX === config.exit.wallCellX && hit.cellY === config.exit.wallCellY;
+      const textureKey = isExitWall ? ASSET_KEYS.exitWall : ASSET_KEYS.wallSlice;
+      const frameIndex = Math.min(
+        config.view.rayCount - 1,
+        Math.floor(hit.textureU * config.view.rayCount),
+      );
       slice
-        .setTexture(isExitWall ? ASSET_KEYS.exitWall : ASSET_KEYS.wallSlice)
+        .setTexture(textureKey, getRaycastWallFrame(frameIndex))
         .setDisplaySize(Math.ceil(rayWidth) + 1, lineHeight)
         .setPosition(index * rayWidth + rayWidth / 2, 360)
         .setVisible(true);
@@ -260,7 +322,7 @@ class HauntedHouseLevelScene extends LevelScene {
       const height = Math.min(500, 380 / Math.max(0.35, distance));
       image
         .setPosition(screenX, 350 + 70 / Math.max(0.8, distance))
-        .setDisplaySize(height * 0.78, height)
+        .setDisplaySize(height * 0.9, height)
         .setAlpha(Math.max(0.28, 0.92 - distance * 0.08))
         .setDepth(30 + 10 / Math.max(0.5, distance));
     });
@@ -302,7 +364,13 @@ class HauntedHouseLevelScene extends LevelScene {
       0.05,
       side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY,
     );
-    return { distance, cellX: mapX, cellY: mapY, side };
+    return {
+      distance,
+      cellX: mapX,
+      cellY: mapY,
+      side,
+      textureU: getWallTextureU(this.player, rayDirX, rayDirY, distance, side),
+    };
   }
 
   private hasLineOfSight(target: Point, targetDistance: number): boolean {
@@ -321,7 +389,7 @@ class HauntedHouseLevelScene extends LevelScene {
       this.warningText.setText('幽灵就在附近！');
       this.warningText.setColor('#ff9b8c');
     } else {
-      this.warningText.setText('幽灵靠近时请立刻转向；抵达发光的出口即可离开');
+      this.warningText.setText('幽灵靠近时请立刻转向；抵达发光的出口墙面即可离开');
       this.warningText.setColor('#c4adcf');
     }
     this.refreshDangerVignette();

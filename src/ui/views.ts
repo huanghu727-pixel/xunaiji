@@ -1,7 +1,7 @@
 import { GAME_SETTINGS } from '../config/game';
 import { resolvePublicAssetUrl } from '../config/story';
 import { button, el } from './dom';
-import { formatDuration } from './format';
+import { formatDuration, splitGameTitle } from './format';
 
 export interface TitleScreenOptions {
   readonly canStart: boolean;
@@ -24,14 +24,13 @@ export function renderTitleScreen(
   halo.setAttribute('aria-hidden', 'true');
   const copy = el('div', 'title-copy');
   const title = el('h1', 'game-title');
-  if (GAME_SETTINGS.name.length >= 5) {
-    const splitAt = Math.floor(GAME_SETTINGS.name.length / 2);
-    title.append(
-      el('span', 'game-title-line', GAME_SETTINGS.name.slice(0, splitAt)),
-      el('span', 'game-title-line', GAME_SETTINGS.name.slice(splitAt)),
-    );
+  const titleLines = splitGameTitle(GAME_SETTINGS.name);
+  if (titleLines.length > 1) {
+    titleLines.forEach((line) => {
+      title.append(el('span', 'game-title-line', line));
+    });
   } else {
-    title.textContent = GAME_SETTINGS.name;
+    title.textContent = titleLines[0] ?? GAME_SETTINGS.name;
   }
   copy.append(
     el('p', 'eyebrow', 'A TWO-DIMENSIONAL JOURNEY'),
@@ -150,6 +149,55 @@ export function renderLevelFailureScreen(
   }
 
   card.append(copy, actions);
+  screen.append(card);
+  container.replaceChildren(screen);
+}
+
+export interface LevelCompleteScreenOptions {
+  readonly levelNumber: number;
+  readonly totalLevels: number;
+  readonly levelTitle: string;
+  readonly elapsedTimeMs: number;
+  readonly bestTimeMs: number;
+  readonly nextLabel: string;
+  readonly onNext: () => void;
+}
+
+export function renderLevelCompleteScreen(
+  container: HTMLElement,
+  options: LevelCompleteScreenOptions,
+): void {
+  const screen = el('section', 'screen level-result-screen level-complete-screen');
+  screen.dataset.screen = 'level-complete';
+
+  const card = el('div', 'level-result-card level-complete-card');
+  const copy = el('div', 'level-result-copy');
+  copy.append(
+    el('p', 'eyebrow', 'LEVEL COMPLETE'),
+    el('h2', 'level-result-title', '本关完成'),
+    el(
+      'p',
+      'level-result-message',
+      `第 ${options.levelNumber} / ${options.totalLevels} 关 · ${options.levelTitle}`,
+    ),
+  );
+
+  const stats = el('div', 'level-complete-stats');
+  const current = el('div', 'level-complete-stat');
+  current.append(
+    el('span', 'level-complete-stat-value', formatDuration(options.elapsedTimeMs)),
+    el('span', 'level-complete-stat-label', '本次用时'),
+  );
+  const best = el('div', 'level-complete-stat');
+  best.append(
+    el('span', 'level-complete-stat-value', formatDuration(options.bestTimeMs)),
+    el('span', 'level-complete-stat-label', '最佳用时'),
+  );
+  stats.append(current, best);
+
+  const actions = el('div', 'level-result-actions');
+  actions.append(button(options.nextLabel, 'button button--primary', options.onNext));
+  card.append(copy, stats, actions);
   screen.append(card);
   container.replaceChildren(screen);
 }

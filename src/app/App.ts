@@ -22,11 +22,12 @@ import {
 } from '../ui/VideoStage';
 import {
   renderEndingScreen,
+  renderLevelCompleteScreen,
   renderLevelFailureScreen,
   renderTitleScreen,
 } from '../ui/views';
 
-type ScreenState = 'title' | 'intro' | 'level' | 'outro' | 'ending';
+type ScreenState = 'title' | 'level' | 'level-complete' | 'ending' | VideoStageKind;
 
 interface ActiveLevel {
   readonly index: number;
@@ -35,6 +36,17 @@ interface ActiveLevel {
   readonly startedAt: number;
   readonly sceneKey: string;
 }
+
+const LEVEL_INTRO_SEQUENCES: Readonly<Record<string, readonly VideoStageKind[]>> = {
+  'level-01-jump': ['levelOneIntro'],
+  'level-02-storytelling': ['levelTwoIntro'],
+  'level-03-sleep': ['levelThreeIntro'],
+  'level-04-performance': ['phaseTwoIntro', 'levelFourIntro'],
+  'level-05-wealth': ['levelFiveIntro'],
+  'level-06-racing': ['phaseThreeIntro', 'levelSixIntro'],
+  'level-07-haunted-house': ['levelSevenIntro'],
+  'level-08-fitness': ['levelEightIntro'],
+};
 
 export class App {
   private readonly gameRoot: HTMLElement;
@@ -45,7 +57,10 @@ export class App {
   private activeLevel: ActiveLevel | null = null;
   private failedSession: number | null = null;
   private failedCanSkip = false;
+  private completedSession: number | null = null;
   private runningSceneKey: string | null = null;
+  private pendingVideoSequence: VideoStageKind[] = [];
+  private afterVideoSequence: (() => void) | null = null;
   private state: ScreenState = 'title';
   private sessionCounter = 0;
 
@@ -78,11 +93,13 @@ export class App {
       // 开发模式直达指定关卡，便于单独调试；生产构建不会读取这个参数。
       this.startLevel(devLevelIndex);
     } else {
-      this.showTitle();
+      // 游戏打开后的第一屏是片头 CG，播放或跳过后才显示标题页。
+      this.showVideo('intro');
     }
   }
 
   private showTitle(): void {
+    this.clearVideoSequence();
     this.leaveLevel();
     this.clearVideo();
     this.state = 'title';
@@ -126,7 +143,7 @@ export class App {
       return;
     }
     this.progress.reset();
-    this.showVideo('intro');
+    this.enterLevelWithTransition(0);
   }
 
   private continueGame(): void {
@@ -134,7 +151,7 @@ export class App {
     if (index < 0) {
       return;
     }
-    this.startLevel(index);
+    this.enterLevelWithTransition(index);
   }
 
   private firstIncompleteLevelIndex(): number {
@@ -142,6 +159,7 @@ export class App {
   }
 
   private showVideo(kind: VideoStageKind): void {
+    this.clearVideo();
     this.leaveLevel();
     this.state = kind;
     this.setGameVisible(false);
@@ -161,13 +179,13 @@ export class App {
     }
 
     if (kind === 'intro') {
-      if (this.levels.length === 0) {
-        this.showTitle();
-      } else {
-        this.startLevel(0);
-      }
-    } else {
+      this.showTitle();
+    } else if (kind === 'eighthEnding') {
+      this.showVideo('outro');
+    } else if (kind === 'outro') {
       this.showEnding();
+    } else {
+      this.playNextVideo();
     }
   }
 
@@ -177,6 +195,7 @@ export class App {
       throw new Error(`找不到索引为 ${index} 的关卡。`);
     }
 
+    this.clearVideoSequence();
     this.leaveLevel();
     this.clearVideo();
     this.ensureGame();
@@ -203,6 +222,7 @@ export class App {
     this.activeLevel = active;
     this.failedSession = null;
     this.failedCanSkip = false;
+    this.completedSession = null;
     this.runningSceneKey = sceneKey;
 
     const runtime: LevelRuntime = {
@@ -247,13 +267,37 @@ export class App {
       return;
     }
 
-    // 立刻清空活动会话，避免同一帧内的重复回调再次推进流程。
     this.activeLevel = null;
     this.failedSession = null;
     this.failedCanSkip = false;
     const elapsedMs = performance.now() - active.startedAt;
     this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'completed');
-    this.advanceAfterLevel(active);
+
+    // 第八关通关后不再等待玩家点击，直接进入第八关专属结局。
+    const isLastLevel = active.index + 1 >= this.levels.length;
+    if (isLastLevel) {
+      this.completedSession = null;
+      this.showVideo('eighthEnding');
+      return;
+    }
+
+    // 前七关继续使用公共完成页，由玩家明确点击后进入下一关。
+    this.completedSession = session;
+    this.state = 'level-complete';
+    this.stopRunningScene();
+    this.setGameVisible(false);
+    this.screenRoot.hidden = false;
+
+    renderLevelCompleteScreen(this.screenRoot, {
+      levelNumber: active.index + 1,
+      totalLevels: this.levels.length,
+      levelTitle: active.definition.metadata.title,
+      elapsedTimeMs: elapsedMs,
+      bestTimeMs:
+        this.progress.getBestTimeMs(active.definition.metadata.id) ?? elapsedMs,
+      nextLabel: '下一关',
+      onNext: () => this.continueAfterLevelComplete(active),
+    });
   }
 
   private handleLevelFailure(session: number, failure: LevelFailureInput): void {
@@ -308,6 +352,19 @@ export class App {
     this.advanceAfterLevel(active);
   }
 
+  private continueAfterLevelComplete(active: ActiveLevel): void {
+    if (this.state !== 'level-complete' || this.completedSession !== active.session) {
+      return;
+    }
+    this.completedSession = null;
+    const nextIndex = active.index + 1;
+    if (nextIndex < this.levels.length) {
+      this.enterLevelWithTransition(nextIndex);
+    } else {
+      this.showVideo('eighthEnding');
+    }
+  }
+
   private advanceAfterLevel(active: ActiveLevel): void {
     queueMicrotask(() => {
       if (this.state !== 'level' || this.sessionCounter !== active.session) {
@@ -315,11 +372,50 @@ export class App {
       }
       const nextIndex = active.index + 1;
       if (nextIndex < this.levels.length) {
-        this.startLevel(nextIndex);
+        this.enterLevelWithTransition(nextIndex);
       } else {
-        this.showVideo('outro');
+        this.showVideo('eighthEnding');
       }
     });
+  }
+
+  private enterLevelWithTransition(index: number): void {
+    const definition = this.levels[index];
+    const sequence = definition
+      ? LEVEL_INTRO_SEQUENCES[definition.metadata.id] ?? []
+      : [];
+    if (sequence.length === 0) {
+      this.startLevel(index);
+      return;
+    }
+    this.playVideoSequence(sequence, () => {
+      this.startLevel(index);
+    });
+  }
+
+  private playVideoSequence(
+    sequence: readonly VideoStageKind[],
+    onComplete: () => void,
+  ): void {
+    this.pendingVideoSequence = [...sequence];
+    this.afterVideoSequence = onComplete;
+    this.playNextVideo();
+  }
+
+  private playNextVideo(): void {
+    const kind = this.pendingVideoSequence.shift();
+    if (kind) {
+      this.showVideo(kind);
+      return;
+    }
+    const onComplete = this.afterVideoSequence;
+    this.afterVideoSequence = null;
+    onComplete?.();
+  }
+
+  private clearVideoSequence(): void {
+    this.pendingVideoSequence = [];
+    this.afterVideoSequence = null;
   }
 
   private handleLevelExit(session: number): void {
@@ -338,6 +434,7 @@ export class App {
   }
 
   private showEnding(): void {
+    this.clearVideoSequence();
     this.leaveLevel();
     this.clearVideo();
     this.state = 'ending';
@@ -367,6 +464,7 @@ export class App {
     this.activeLevel = null;
     this.failedSession = null;
     this.failedCanSkip = false;
+    this.completedSession = null;
     this.stopRunningScene();
   }
 

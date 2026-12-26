@@ -1,7 +1,6 @@
 # level-05-wealth 素材交接清单
 
-> 统一视觉基线：参考片尾 CG 的暖色像素风，使用棕色无翼鸟、粗黑描边、米白、砖红、橄榄绿和石灰灰，避免霓虹渐变与圆润玻璃拟态。以下占位使用低分辨率画布并以最近邻整数倍放大，保证像素边缘清晰；最终素材交付尺寸仍以表格规格为准，并沿用同一方向。
-
+> 统一视觉基线：暖色精品商店 pixel art。左侧商品区使用独立商品卡和商品图标，右侧为无翼鸟、生命面板与负债面板。所有素材通过稳定槽位接入，点击区和判定值不依赖图片边界。
 
 - 关卡 ID：`level-05-wealth`
 - 关卡标题：`成为大款`
@@ -13,36 +12,41 @@
 
 ## 槽位清单
 
-| 状态 | 槽位 ID | Phaser key | 交付文件名 | 类型与格式 | 尺寸/时长 | 锚点、定位与动画 | 用途、画面内容与限制 | 当前占位 | 优先级 |
+| 状态 | 槽位 ID | Phaser key | 交付文件名 | 类型与格式 | 尺寸/时长 | 锚点、定位与动画 | 用途、画面内容与限制 | 当前实现 | 优先级 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 待设计 | `bg-main` | `level-05-wealth:bg-main` | `bg-main.png` | 不透明静态图，PNG/WebP | 1280×720 | 左上角铺满 | 左右分栏购物环境背景；不得烘焙商品、角色或数值 UI | 米白双栏购物界面与砖红色块 | 高 |
-| 待设计 | `product-card` | `level-05-wealth:product-card` | `product-card.png` | 透明或静态图，PNG/WebP | 250×150 | 中心锚点；四张卡复用，点击区固定 250×150 | 商品卡片底图，商品文字由配置和代码叠加；不使用透明边缘做点击判定 | 深蓝卡片与青色商品轮廓 | 高 |
-| 待设计 | `status-panel` | `level-05-wealth:status-panel` | `status-panel.png` | 透明静态图，PNG/WebP | 390×500 | 中心锚点，位于右栏 | 角色与负债/生命状态面板底图，不包含数值 | 深色圆角面板 | 高 |
-| 待设计 | `icon-debt` | `level-05-wealth:icon-debt` | `icon-debt.png` | 透明静态图，PNG/WebP | 42×42 | 中心锚点，位于负债条上方 | 负债图标，需与生命图标明显区分 | 珊瑚色账单 | 中 |
-| 待设计 | `icon-life` | `level-05-wealth:icon-life` | `icon-life.png` | 透明静态图，PNG/WebP | 42×42 | 中心锚点，位于生命条上方 | 生命图标 | 青色心形 | 中 |
-| 待设计 | `meter-frame` | `level-05-wealth:meter-frame` | `meter-frame.png` | 透明静态图，PNG/WebP | 320×26 | 左侧锚点；横向固定宽度 | 负债和生命共用的数值条框 | 深色圆角槽框 | 高 |
-| 待设计 | `meter-fill` | `level-05-wealth:meter-fill` | `meter-fill.png` | 透明静态图，PNG/WebP | 300×16 | 左侧锚点；宽度按真实数值比例缩放，颜色由 tint 区分 | 两根数值条的填充层；不得用视觉长度替代内部判定 | 白色可染色填充条 | 高 |
-| 待设计 | `meter-fill` | `level-05-wealth:meter-fill` | `meter-fill.png` | 透明静态图，PNG/WebP | 300×16 | 左侧锚点；宽度按真实数值比例缩放，颜色由 tint 区分 | 两根数值条的填充层；不得用视觉长度替代内部判定 | 白色可染色填充条 | 高 |
-| 待设计 | `purchase-burst` | `level-05-wealth:purchase-burst` | `purchase-burst.png` | 透明静态图，PNG/WebP | 150×150 | 商品中心，单次放大淡出 | 商品购买点击反馈；不包含文字 | 金色圆环 | 中 |
-| 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG/WebP | 本关显示 80×88 | 中心锚点，位于右栏 | 无翼鸟主角，等待共享素材库统一替换 | 棕色无翼鸟像素轮廓 | 高（共享库） |
+| 已接入 | `bg-main` | `level-05-wealth:bg-main` | `bg-main.png` | 不透明静态图，PNG | 1280×720 | 左上角铺满 | 精品商店环境背景。不得烘焙商品卡、角色和数值 UI | 暖色货架、陈列窗和木地板 | 高 |
+| 已接入 | `product-card` | `level-05-wealth:product-card` | `product-card.png` | 透明或静态图，PNG | 250×150 | 中心锚点；四张卡复用，点击区固定 250×150 | 商品卡片底图，文字由代码叠加 | 米白纸卡、深墨边框和金色角标 | 高 |
+| 已接入 | `product-jacket` | `level-05-wealth:product-jacket` | `product-jacket.png` | 透明静态图，PNG | 116×112 | 商品卡左侧固定显示 | 外套商品图标 | 砖红像素外套 | 高 |
+| 已接入 | `product-mug` | `level-05-wealth:product-mug` | `product-mug.png` | 透明静态图，PNG | 116×112 | 商品卡左侧固定显示 | 水杯商品图标 | 米白陶瓷杯 | 高 |
+| 已接入 | `product-bag` | `level-05-wealth:product-bag` | `product-bag.png` | 透明静态图，PNG | 116×112 | 商品卡左侧固定显示 | 提包商品图标 | 棕色通勤包 | 高 |
+| 已接入 | `product-towel` | `level-05-wealth:product-towel` | `product-towel.png` | 透明静态图，PNG | 116×112 | 商品卡左侧固定显示 | 毛巾商品图标 | 橄榄绿折叠毛巾 | 高 |
+| 已接入 | `status-panel` | `level-05-wealth:status-panel` | `status-panel.png` | 透明静态图，PNG | 390×500 | 中心锚点，位于右栏 | 角色、生命与负债状态面板，不包含数值 | 深木框、暖纸内页和金色底部标签 | 高 |
+| 已接入 | `icon-health` | `level-05-wealth:icon-health` | `icon-health.png` | 透明静态图，PNG | 42×42 | 中心锚点，位于生命条上方 | 生命图标 | 暖红像素爱心 | 高 |
+| 已接入 | `icon-debt` | `level-05-wealth:icon-debt` | `icon-debt.png` | 透明静态图，PNG | 42×42 | 中心锚点，位于负债条上方 | 负债图标 | 红色账单图标 | 中 |
+| 已接入 | `meter-frame` | `level-05-wealth:meter-frame` | `meter-frame.png` | 透明静态图，PNG | 320×26 | 左侧锚点；生命条和负债条复用，固定宽度 | 生命与负债数值条框 | 深墨槽框和米白内边 | 高 |
+| 已接入 | `meter-fill` | `level-05-wealth:meter-fill` | `meter-fill.png` | 透明静态图，PNG | 300×16 | 左侧锚点；生命条和负债条复用，宽度分别按真实数值缩放，颜色由 tint 控制 | 可染色生命/负债填充条 | 白色可染色填充条 | 高 |
+| 已接入 | `purchase-burst` | `level-05-wealth:purchase-burst` | `purchase-burst.png` | 透明静态图，PNG | 150×150 | 商品中心，单次放大淡出 | 购买点击反馈；不包含文字 | 金色冲击环 | 中 |
+| 保留占位 | `player-shared-idle` | `shared:wingless-bird:player-idle` | 不向本关单独交付 | 共享角色静态图，PNG | 本关显示 120×132 | 中心锚点，位于右栏 | 无翼鸟主角 | `shared/assets/placeholder/wingless-bird-idle.png` | 高（共享库） |
 
 ## 代码文本与配置
 
-- 商品名称和数量位于 `content.ts`；当前四个商品均为明确占位。
-- 负债、生命、剩余时间和购买反馈为代码文本。
-- 公共 HUD、失败结算和重试均为框架 UI，不是本关素材。
-- 当前无可听元素，因此无音频槽位。
+- 商品名称、图标顺序和单次负债增量位于 `content.ts` / `assetCatalog.ts`。
+- 生命数字、负债数字、安全保持时间、购买反馈均为代码文本。
+- 公共 HUD、失败结算和重试属于框架 UI。
 
 ## 本关特殊说明
 
-- 本关没有“跳过”，失败结算只有“重试”。
-- 商品点击必须同时让负债 +12、生命 +12；内部数值与显示条长度分离。
-- 本关维持 20 秒；负债达到 100 或生命降到 0 即失败。
+- 生命从 50 开始，每秒减少 6 点；购买恢复 18 点生命，上限 100。
+- 生命降到 0 立即失败。
+- 负债随时间缓慢下降；每次购买会增加 6 点负债。
+- 负债达到 20 也会立即失败。
+- 生命大于 0 且负债低于 20 并连续保持 10 秒通关。
 - 商品点击区固定为 250×150，不支持按住连续购买。
+- 本关没有跳过，失败结算只有重试。
 
 ## 交付回执（队友或接入 AI 填写）
 
-- 已交付槽位：`待填写`
-- 暂缺槽位：`待填写`
-- 与规格不同的文件及原因：`待填写`
-- 需要主负责人决定的事项：`待填写`
+- 已交付槽位：`bg-main`、`product-card`、四张商品图标、`status-panel`、`icon-health`、`icon-debt`、`meter-frame`、`meter-fill`、`purchase-burst`
+- 暂缺槽位：`player-shared-idle` 继续使用共享占位
+- 与规格不同的文件及原因：无
+- 需要主负责人决定的事项：共享无翼鸟最终外观

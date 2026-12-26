@@ -5,7 +5,7 @@
 | 状态 | 槽位 ID | Phaser key | 当前文件 | 类型与格式 | 尺寸 | 用途与限制 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 保留占位 | `wingless-bird-idle` | `shared:wingless-bird:player-idle` | `src/shared/assets/placeholder/wingless-bird-idle.png` | 透明背景像素图，PNG | 80×88 | 朝右待机形态；脚底对齐，游戏内按 80×88 显示。它是共享占位，不是最终鸟形象定稿 |
-| 保留占位 | `wingless-bird-head` | `shared:wingless-bird:head` | `src/shared/assets/placeholder/wingless-bird-head.png` | 透明背景像素图，PNG | 400×260 | 第三关躺床头部基底，朝左、不含眼睛和眼皮；眼窝供独立眼睛、眼皮和黑眼圈层叠加。不是最终鸟形象定稿 |
+| 保留占位 | `wingless-bird-head` | `shared:wingless-bird:head` | `src/shared/assets/placeholder/wingless-bird-head.png` | 透明背景像素图，PNG | 400×260 | 第三关躺床头部基底，朝左、只包含头部，不含脖子、眼睛和眼皮；眼窝供独立眼睛状态和黑眼圈层叠加。不是最终鸟形象定稿 |
 
 ## 替换规则
 

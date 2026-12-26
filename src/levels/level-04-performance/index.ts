@@ -3,16 +3,18 @@ import { LevelScene } from '../../game/LevelScene';
 import { ASSET_KEYS, prepareLevelAssets } from './assets/assetCatalog';
 import { LEVEL_FOUR_CONFIG } from './config';
 import {
-  advanceSafeHold,
-  getHeightStatus,
+  advanceSurvivalHold,
+  applyWork,
+  getFileGrowthPerSecond,
   getNormalizedHeight,
+  isOverSafetyLine,
 } from './mechanics';
 
 export const metadata: LevelMetadata = {
   id: 'level-04-performance',
   title: '业绩第一',
   order: 4,
-  summary: '让不断增高的文件堆保持在安全区间，连续坚持三十秒。',
+  summary: '持续处理不断增长的工作文件，在安全线下方坚持十秒。',
 };
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -23,10 +25,18 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   strokeThickness: 2,
 };
 
+const HUD_TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
+  fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+  fontSize: '20px',
+  color: '#fff0c7',
+  stroke: '#1a1014',
+  strokeThickness: 3,
+};
+
 class PerformanceLevelScene extends LevelScene {
   private sheets: Phaser.GameObjects.Image[] = [];
-  private height = LEVEL_FOUR_CONFIG.stack.initialHeight;
-  private safeHoldMs = 0;
+  private height: number = LEVEL_FOUR_CONFIG.stack.initialHeight;
+  private survivalMs = 0;
   private statusText!: Phaser.GameObjects.Text;
   private heightText!: Phaser.GameObjects.Text;
   private finished = false;
@@ -41,7 +51,7 @@ class PerformanceLevelScene extends LevelScene {
 
   protected buildLevel(): void {
     this.height = LEVEL_FOUR_CONFIG.stack.initialHeight;
-    this.safeHoldMs = 0;
+    this.survivalMs = 0;
     this.sheets = [];
     this.finished = false;
 
@@ -54,21 +64,34 @@ class PerformanceLevelScene extends LevelScene {
       .setDisplaySize(1280, 720)
       .setDepth(-20);
 
-    const safeCenterY =
-      stack.bottomY - ((stack.safeMin + stack.safeMax) / 2) * stack.visualHeightPx;
-    const safeHeight = (stack.safeMax - stack.safeMin) * stack.visualHeightPx;
     this.add
-      .image(config.ui.safeBandX, safeCenterY, ASSET_KEYS.safeBand)
-      .setDisplaySize(config.ui.dangerLineWidth, safeHeight)
+      .image(config.worker.x, config.worker.y, ASSET_KEYS.worker)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(config.worker.displayWidth, config.worker.displayHeight)
+      .setDepth(1);
+    this.add
+      .image(config.ui.panelImageX, config.ui.panelImageY, ASSET_KEYS.hudPanel)
+      .setOrigin(0)
+      .setDisplaySize(config.ui.panelWidth, config.ui.panelHeight)
+      .setDepth(99);
+
+    const safetyY = stack.bottomY - stack.safetyLine * stack.visualHeightPx;
+    this.add
+      .image(config.ui.safetyLineX, safetyY, ASSET_KEYS.safetyLine)
+      .setDisplaySize(config.ui.safetyLineWidth, 10)
       .setDepth(0);
     this.add
-      .image(config.ui.safeBandX, stack.bottomY - stack.visualHeightPx, ASSET_KEYS.dangerLine)
-      .setDisplaySize(config.ui.dangerLineWidth, 10)
-      .setDepth(0);
-    this.add
-      .image(config.ui.safeBandX, stack.bottomY, ASSET_KEYS.dangerLine)
-      .setDisplaySize(config.ui.dangerLineWidth, 10)
-      .setDepth(0);
+      .text(
+        config.ui.safetyLineX - config.ui.safetyLineWidth / 2 + 12,
+        safetyY - 30,
+        '安全线',
+        {
+          ...TEXT_STYLE,
+          fontSize: '17px',
+          color: '#9c4938',
+        },
+      )
+      .setDepth(3);
 
     const spacing = stack.visualHeightPx / stack.sheetCount;
     for (let index = 0; index < stack.sheetCount; index += 1) {
@@ -83,41 +106,33 @@ class PerformanceLevelScene extends LevelScene {
 
     this.statusText = this.add
       .text(config.ui.panelX, config.ui.panelY, '', {
-        ...TEXT_STYLE,
+        ...HUD_TEXT_STYLE,
         fontSize: '22px',
       })
       .setDepth(100);
     this.heightText = this.add
       .text(config.ui.panelX, config.ui.panelY + 42, '', {
-        ...TEXT_STYLE,
-        color: '#9c4938',
+        ...HUD_TEXT_STYLE,
+        color: '#f4bf4f',
       })
-      .setDepth(100);
-    this.add
-      .text(970, 680, '每次点击只执行一次\n不支持按住连续操作', {
-        ...TEXT_STYLE,
-        fontSize: '16px',
-        color: '#5d4939',
-        align: 'center',
-        lineSpacing: 8,
-      })
-      .setOrigin(0.5)
       .setDepth(100);
 
-    this.createButton(
-      config.buttons.addX,
-      config.buttons.addY,
-      ASSET_KEYS.addButton,
-      '加文件',
-      () => this.changeHeight(config.stack.buttonStep),
-    );
-    this.createButton(
-      config.buttons.removeX,
-      config.buttons.removeY,
-      ASSET_KEYS.removeButton,
-      '减文件',
-      () => this.changeHeight(-config.stack.buttonStep),
-    );
+    this.createWorkButton();
+    this.add
+      .text(
+        config.button.x,
+        config.button.y + 150,
+        '做工作会减少工作文件\n文件为零时堆积速度会加快',
+        {
+          ...HUD_TEXT_STYLE,
+          fontSize: '16px',
+          color: '#ffe7a8',
+          align: 'center',
+          lineSpacing: 8,
+        },
+      )
+      .setOrigin(0.5)
+      .setDepth(100);
     this.refreshVisuals();
   }
 
@@ -127,73 +142,61 @@ class PerformanceLevelScene extends LevelScene {
     }
 
     const config = LEVEL_FOUR_CONFIG;
-    this.height += (config.stack.growthPerSecond * delta) / 1_000;
-    const status = getHeightStatus(this.height, config.stack.safeMin, config.stack.safeMax);
-    if (status === 'failed') {
-      this.failWithHeight();
+    const stack = config.stack;
+    const growthRate = getFileGrowthPerSecond(
+      this.height,
+      stack.growthPerSecond,
+      stack.zeroGrowthMultiplier,
+    );
+    this.height += (growthRate * delta) / 1_000;
+
+    if (isOverSafetyLine(this.height, stack.safetyLine)) {
+      this.failAtSafetyLine();
       return;
     }
 
-    this.safeHoldMs = advanceSafeHold(this.safeHoldMs, status === 'safe', delta);
+    this.survivalMs = advanceSurvivalHold(this.survivalMs, true, delta);
     this.refreshVisuals();
-    if (this.safeHoldMs >= config.targetHoldMs) {
+    if (this.survivalMs >= config.targetHoldMs) {
       this.finished = true;
       this.completeLevel();
     }
   }
 
-  private createButton(
-    x: number,
-    y: number,
-    texture: string,
-    label: string,
-    onClick: () => void,
-  ): void {
-    const config = LEVEL_FOUR_CONFIG.buttons;
-    this.add.image(x, y, texture).setDisplaySize(config.width, config.height).setDepth(10);
+  private createWorkButton(): void {
+    const config = LEVEL_FOUR_CONFIG;
+    const button = config.button;
     this.add
-      .text(x, y + config.height / 2 + 24, label, {
-        ...TEXT_STYLE,
+      .image(button.x, button.y, ASSET_KEYS.workButton)
+      .setDisplaySize(button.width, button.height)
+      .setDepth(10);
+    this.add
+      .text(button.x, button.y + button.height / 2 + 24, '做工作', {
+        ...HUD_TEXT_STYLE,
         fontSize: '20px',
       })
       .setOrigin(0.5)
       .setDepth(11);
     this.add
-      .zone(x, y, config.width, config.height)
+      .zone(button.x, button.y, button.width, button.height)
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (!this.finished) {
-          onClick();
+          this.height = applyWork(this.height, config.stack.workStep);
+          this.refreshVisuals();
         }
       });
   }
 
-  private changeHeight(change: number): void {
-    this.height += change;
-    const config = LEVEL_FOUR_CONFIG;
-    const status = getHeightStatus(this.height, config.stack.safeMin, config.stack.safeMax);
-    if (status === 'failed') {
-      this.failWithHeight();
-      return;
-    }
-    if (status !== 'safe') {
-      this.safeHoldMs = 0;
-    }
-    this.refreshVisuals();
-  }
-
-  private failWithHeight(): void {
+  private failAtSafetyLine(): void {
     if (this.finished) {
       return;
     }
     this.finished = true;
     this.failLevel({
-      title: '文件高度失控',
-      message:
-        this.height < 0
-          ? '文件高度已经低于 0，业绩彻底清空。'
-          : '文件堆已经超过画布顶部，无法继续维持。',
+      title: '工作文件越过安全线',
+      message: '文件堆已经超过安全线，本次业绩维持失败。',
       allowSkip: false,
       allowRetry: true,
     });
@@ -210,12 +213,14 @@ class PerformanceLevelScene extends LevelScene {
       sheet.setVisible(index < visibleSheets);
     });
 
-    const status = getHeightStatus(this.height, config.stack.safeMin, config.stack.safeMax);
+    const zeroAccelerating = this.height <= 0;
     this.statusText.setText(
-      `安全区连续保持  ${(this.safeHoldMs / 1_000).toFixed(1)} / ${(config.targetHoldMs / 1_000).toFixed(0)} 秒`,
+      `低于安全线保持  ${(this.survivalMs / 1_000).toFixed(1)} / ${(config.targetHoldMs / 1_000).toFixed(0)} 秒`,
     );
     this.heightText.setText(
-      `文件高度 ${(normalizedHeight * 100).toFixed(0)}% · ${status === 'safe' ? '安全区间' : '危险区间'}`,
+      zeroAccelerating
+        ? '工作文件 0% · 文件为零，堆积加速'
+        : `工作文件 ${(normalizedHeight * 100).toFixed(0)}% · 持续增加`,
     );
   }
 }

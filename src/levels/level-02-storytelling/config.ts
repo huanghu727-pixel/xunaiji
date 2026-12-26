@@ -8,6 +8,13 @@ export const LEVEL_TWO_CONFIG = {
     bookY: 350,
     bookWidth: 820,
     bookHeight: 380,
+    labelY: 198,
+    titleY: 222,
+    leftPageX: 420,
+    rightPageX: 860,
+    firstLineY: 276,
+    lineSpacing: 24,
+    countdownY: 570,
   },
   player: {
     x: 1_140,

@@ -9,7 +9,14 @@ export function preparePlaceholderAssets(scene: Phaser.Scene): void {
     g.fillStyle = C.ink; g.fillRect(4, 13, 32, 1); g.fillRect(120, 16, 30, 1); for (let y = 26; y < 64; y += 10) { g.fillRect(13, y, 6, 5); g.fillRect(129, y, 6, 5); }
     g.fillStyle = C.olive; g.fillRect(38, 45, 10, 21); g.fillRect(34, 39, 18, 12); g.fillStyle = C.brownDark; g.fillRect(42, 58, 2, 8);
   });
-  createPixelTexture(scene, ASSET_KEYS.road, 120, 180, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 120, 180); g.fillStyle = C.grayDark; g.fillRect(2, 0, 116, 180); g.fillStyle = C.gray; g.fillRect(4, 0, 112, 180); g.fillStyle = C.grayLight; for (let y = 0; y < 180; y += 30) { g.fillRect(8, y, 1, 20); g.fillRect(111, y + 10, 1, 20); } });
+  createPixelTexture(scene, ASSET_KEYS.banner, 160, 25, (g) => {
+    g.strokeStyle = C.ink; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 8); g.lineTo(160, 14); g.stroke();
+    for (let x = 8; x < 156; x += 16) {
+      g.fillStyle = x % 32 === 0 ? C.salmon : C.amber;
+      g.fillRect(x, 9, 7, 7);
+    }
+  });
+  createPixelTexture(scene, ASSET_KEYS.roadSegment, 120, 8, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 120, 8); g.fillStyle = C.salmon; g.fillRect(0, 0, 8, 4); g.fillRect(111, 4, 9, 4); g.fillStyle = C.cream; g.fillRect(0, 4, 8, 4); g.fillRect(111, 0, 9, 4); g.fillStyle = C.grayDark; g.fillRect(8, 0, 104, 8); });
   createPixelTexture(scene, ASSET_KEYS.laneMark, 2, 19, (g) => { g.fillStyle = C.ink; g.fillRect(0, 0, 2, 19); g.fillStyle = C.cream; g.fillRect(0, 1, 1, 17); });
   createPixelTexture(scene, ASSET_KEYS.playerCar, 19, 33, (g) => { g.fillStyle = C.ink; g.fillRect(1, 1, 17, 31); g.fillStyle = C.teal; g.fillRect(3, 3, 13, 27); g.fillStyle = C.cream; g.fillRect(5, 6, 9, 9); g.fillStyle = C.blue; g.fillRect(6, 7, 7, 7); g.fillStyle = C.amber; g.fillRect(3, 2, 3, 2); g.fillRect(13, 2, 3, 2); });
   createPixelTexture(scene, ASSET_KEYS.trafficCar, 17, 30, (g) => { g.fillStyle = C.ink; g.fillRect(1, 1, 15, 28); g.fillStyle = C.salmon; g.fillRect(3, 3, 11, 24); g.fillStyle = C.cream; g.fillRect(5, 6, 7, 8); g.fillStyle = C.brownDark; g.fillRect(6, 7, 5, 6); });
