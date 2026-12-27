@@ -38,6 +38,7 @@ export class VideoStage {
     const skip = button(cue.skipLabel, 'button button--ghost video-skip', () => {
       this.finish('skipped');
     });
+    skip.title = '点击跳过，也可以按任意键跳过';
     topbar.append(skip);
 
     const frame = el('div', 'video-frame');
@@ -99,6 +100,7 @@ export class VideoStage {
       return;
     }
     this.started = true;
+    window.addEventListener('keydown', this.handleSkipKey);
     void this.attemptPlay();
   }
 
@@ -107,6 +109,7 @@ export class VideoStage {
       return;
     }
     this.destroyed = true;
+    window.removeEventListener('keydown', this.handleSkipKey);
     this.video.pause();
     this.video.removeAttribute('src');
     for (const source of Array.from(this.video.querySelectorAll('source'))) {
@@ -116,6 +119,13 @@ export class VideoStage {
     this.element.remove();
   }
 
+  private readonly handleSkipKey = (event: KeyboardEvent): void => {
+    if (this.settled || this.destroyed) {
+      return;
+    }
+    event.preventDefault();
+    this.finish('skipped');
+  };
   private readonly handlePlaying = (): void => {
     if (this.settled || this.destroyed) {
       return;

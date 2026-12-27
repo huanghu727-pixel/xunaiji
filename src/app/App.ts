@@ -26,12 +26,22 @@ import {
 } from '../ui/VideoStage';
 import {
   renderEndingScreen,
-  renderLevelCompleteScreen,
-  renderLevelFailureScreen,
+  renderLevelResultOverlay,
   renderTitleScreen,
 } from '../ui/views';
+import {
+  getOrderedLevelsForPhase,
+  getPhaseForLevel,
+  PHASE_INTRO_VIDEO,
+  WORLD_PHASES,
+  WORLD_SCENE_KEY,
+  type PhaseId,
+} from '../world/config';
+import { getBuildingStatuses, getGateStatuses } from '../world/worldState';
+import { getLevelEgg } from '../world/eggs';
+import type { WorldSceneData } from '../world/WorldScene';
 
-type ScreenState = 'title' | 'level' | 'level-complete' | 'ending' | VideoStageKind;
+type ScreenState = 'title' | 'world' | 'level' | 'level-result' | 'ending' | VideoStageKind;
 
 interface ActiveLevel {
   readonly index: number;
@@ -39,6 +49,7 @@ interface ActiveLevel {
   readonly session: number;
   readonly startedAt: number;
   readonly sceneKey: string;
+  readonly phaseId: PhaseId;
 }
 
 const LEVEL_INTRO_SEQUENCES: Readonly<Record<string, readonly VideoStageKind[]>> = {
@@ -59,9 +70,11 @@ export class App {
   private game: Phaser.Game | null = null;
   private videoStage: VideoStage | null = null;
   private activeLevel: ActiveLevel | null = null;
-  private failedSession: number | null = null;
-  private failedCanSkip = false;
-  private completedSession: number | null = null;
+  private resultDismiss: (() => void) | null = null;
+  private retryLevelId: string | null = null;
+  private readonly levelFailureCounts = new Map<string, number>();
+  private currentPhaseId: PhaseId | null = null;
+  private readonly playedPhaseIntros = new Set<PhaseId>();
   private runningSceneKey: string | null = null;
   private pendingVideoSequence: VideoStageKind[] = [];
   private afterVideoSequence: (() => void) | null = null;
@@ -98,6 +111,8 @@ export class App {
       : -1;
     if (devLevelIndex >= 0) {
       // 开发模式直达指定关卡，便于单独调试；生产构建不会读取这个参数。
+      const devPhase = getPhaseForLevel(this.levels[devLevelIndex]?.metadata.id ?? '');
+      this.currentPhaseId = devPhase?.id ?? null;
       this.startLevel(devLevelIndex);
     } else {
       // 游戏打开后的第一屏是片头 CG，播放或跳过后才显示标题页。
@@ -193,21 +208,123 @@ export class App {
       return;
     }
     this.progress.reset();
-    this.enterLevelWithTransition(0);
+    this.levelFailureCounts.clear();
+    this.playedPhaseIntros.clear();
+    this.showWorldMap();
   }
 
   private continueGame(): void {
-    const index = this.firstIncompleteLevelIndex();
-    if (index < 0) {
-      return;
-    }
-    this.enterLevelWithTransition(index);
+    this.showWorldMap();
   }
 
   private firstIncompleteLevelIndex(): number {
     return this.levels.findIndex((level) => !this.progress.isCompleted(level.metadata.id));
   }
 
+  private showWorldMap(): void {
+    this.clearVideoSequence();
+    this.leaveLevel();
+    this.clearVideo();
+    this.ensureGame();
+    const game = this.game;
+    if (!game) {
+      throw new Error('游戏实例没有成功创建。');
+    }
+
+    this.state = 'world';
+    this.currentPhaseId = null;
+    this.screenRoot.hidden = true;
+    this.screenRoot.replaceChildren();
+    this.setGameVisible(true, false);
+
+    const buildings = getBuildingStatuses((levelId) => this.progress.getCompletionKind(levelId));
+    const data: WorldSceneData = {
+      mode: 'map',
+      buildings,
+      notice: this.progress.hasProgress() ? '选择一栋已经解锁的建筑继续旅程' : '',
+      onBuildingEnter: (phaseId) => this.showCorridor(phaseId),
+    };
+    this.runningSceneKey = WORLD_SCENE_KEY;
+    game.scene.start(WORLD_SCENE_KEY, data);
+  }
+
+  private showCorridor(
+    phaseId: PhaseId,
+    options: { readonly notice?: string; readonly focusLevelId?: string; readonly failed?: boolean } = {},
+  ): void {
+    this.clearVideoSequence();
+    this.leaveLevel();
+    this.clearVideo();
+    this.ensureGame();
+    const game = this.game;
+    const phase = WORLD_PHASES.find((candidate) => candidate.id === phaseId);
+    if (!game || !phase) {
+      throw new Error(`无法进入建筑通道：${phaseId}`);
+    }
+
+    const orderedLevels = getOrderedLevelsForPhase(phase, this.levels);
+    const statuses = getGateStatuses(phaseId, (levelId) => this.progress.getCompletionKind(levelId));
+    const gateXs = orderedLevels.length === 3 ? [285, 620, 955] : [400, 820];
+    const gates = orderedLevels.map((level, index) => ({
+      levelId: level.metadata.id,
+      title: level.metadata.title,
+      x: gateXs[index] ?? 1000,
+      status: statuses[index] ?? 'locked',
+    }));
+    let spawnX = 105;
+    if (options.focusLevelId) {
+      const gateIndex = gates.findIndex((gate) => gate.levelId === options.focusLevelId);
+      if (gateIndex >= 0) {
+        spawnX = Math.max(72, (gates[gateIndex]?.x ?? 300) - (options.failed ? 125 : 155));
+      }
+    }
+
+    this.state = 'world';
+    this.currentPhaseId = phaseId;
+    this.screenRoot.hidden = true;
+    this.screenRoot.replaceChildren();
+    this.setGameVisible(true, false);
+
+    const data: WorldSceneData = {
+      mode: 'corridor',
+      phase,
+      gates,
+      spawnX,
+      ...(options.notice ? { notice: options.notice } : {}),
+      onGateEnter: (levelId) => this.enterLevelFromWorld(levelId),
+      onMapReturn: () => this.showWorldMap(),
+    };
+    this.runningSceneKey = WORLD_SCENE_KEY;
+    game.scene.start(WORLD_SCENE_KEY, data);
+  }
+
+  private enterLevelFromWorld(levelId: string): void {
+    const index = this.levels.findIndex((level) => level.metadata.id === levelId);
+    const definition = this.levels[index];
+    const phase = definition ? getPhaseForLevel(definition.metadata.id) : null;
+    if (index < 0 || !definition || !phase) {
+      return;
+    }
+    this.currentPhaseId = phase.id;
+
+    const baseSequence = [...(LEVEL_INTRO_SEQUENCES[levelId] ?? [])];
+    const phaseIntro = PHASE_INTRO_VIDEO[phase.id];
+    if (phaseIntro && baseSequence[0] === phaseIntro) {
+      if (this.playedPhaseIntros.has(phase.id)) {
+        baseSequence.shift();
+      } else {
+        this.playedPhaseIntros.add(phase.id);
+      }
+    }
+
+    const attemptMode: LevelAttemptMode = this.retryLevelId === levelId ? 'retry' : 'fresh';
+    this.retryLevelId = null;
+    if (baseSequence.length === 0) {
+      this.startLevel(index, attemptMode);
+      return;
+    }
+    this.playVideoSequence(baseSequence, () => this.startLevel(index, attemptMode));
+  }
   private showVideo(kind: VideoStageKind): void {
     this.clearVideo();
     this.leaveLevel();
@@ -259,21 +376,20 @@ export class App {
     this.state = 'level';
     this.screenRoot.hidden = true;
     this.screenRoot.replaceChildren();
-    this.setGameVisible(true);
+    this.setGameVisible(true, true);
 
     const session = ++this.sessionCounter;
     const sceneKey = levelSceneKey(definition.metadata.id);
+    const phaseId = this.currentPhaseId ?? getPhaseForLevel(definition.metadata.id)?.id ?? 'phase-1';
     const active: ActiveLevel = {
       index,
       definition,
       session,
       startedAt: performance.now(),
       sceneKey,
+      phaseId,
     };
     this.activeLevel = active;
-    this.failedSession = null;
-    this.failedCanSkip = false;
-    this.completedSession = null;
     this.runningSceneKey = sceneKey;
 
     const runtime: LevelRuntime = {
@@ -308,7 +424,11 @@ export class App {
       },
     });
 
-    const startData: LevelStartData = { runtime, attemptMode };
+    const startData: LevelStartData = {
+      runtime,
+      attemptMode,
+      failureCount: this.levelFailureCounts.get(definition.metadata.id) ?? 0,
+    };
     game.scene.start(sceneKey, startData);
   }
 
@@ -318,43 +438,51 @@ export class App {
       return;
     }
 
-    this.activeLevel = null;
-    this.failedSession = null;
-    this.failedCanSkip = false;
+    this.retryLevelId = null;
+    this.levelFailureCounts.delete(active.definition.metadata.id);
+    const firstClear = !this.progress.isCompleted(active.definition.metadata.id);
     const elapsedMs = performance.now() - active.startedAt;
     this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'completed');
+    sound.play(FLOW_SOUND_SLOTS.levelComplete);
+    this.showLevelResult('success',
+      '通关成功',
+      `${active.definition.metadata.title}已完成。`,
+      firstClear ? getLevelEgg(active.definition.metadata.id).name : null,
+      () => this.returnAfterLevelSuccess(active, '关卡完成'),
+    );
+  }
 
-    // 第八关通关后不再等待玩家点击，直接进入第八关专属结局。
+  private returnAfterLevelSuccess(active: ActiveLevel, notice: string): void {
     const isLastLevel = active.index + 1 >= this.levels.length;
     if (isLastLevel) {
-      this.completedSession = null;
       this.showVideo('eighthEnding');
       return;
     }
 
-    // 前七关继续使用公共完成页，由玩家明确点击后进入下一关。
-    this.completedSession = session;
-    this.state = 'level-complete';
-    this.stopRunningScene();
-    this.setGameVisible(false);
-    sound.play(FLOW_SOUND_SLOTS.levelComplete);
-    this.screenRoot.hidden = false;
+    const phase = WORLD_PHASES.find((candidate) => candidate.id === active.phaseId);
+    const orderedLevels = phase ? getOrderedLevelsForPhase(phase, this.levels) : [];
+    const phaseIndex = orderedLevels.findIndex((level) => level.metadata.id === active.definition.metadata.id);
+    const nextLevel = orderedLevels[phaseIndex + 1];
+    const phaseCompleted = phase
+      ? getGateStatuses(phase.id, (levelId) => this.progress.getCompletionKind(levelId)).every(
+          (status) => status === 'completed',
+        )
+      : false;
 
-    renderLevelCompleteScreen(this.screenRoot, {
-      levelNumber: active.index + 1,
-      totalLevels: this.levels.length,
-      levelTitle: active.definition.metadata.title,
-      elapsedTimeMs: elapsedMs,
-      bestTimeMs:
-        this.progress.getBestTimeMs(active.definition.metadata.id) ?? elapsedMs,
-      nextLabel: '下一关',
-      onNext: () => this.continueAfterLevelComplete(active),
+    if (phaseCompleted || !nextLevel) {
+      this.showWorldMap();
+      return;
+    }
+
+    this.showCorridor(active.phaseId, {
+      notice: `${notice}，下一关已解锁`,
+      focusLevelId: nextLevel.metadata.id,
     });
   }
 
   private handleLevelFailure(session: number, failure: LevelFailureInput): void {
     const active = this.activeLevel;
-    if (!active || active.session !== session || this.failedSession !== null) {
+    if (!active || active.session !== session) {
       return;
     }
 
@@ -362,89 +490,93 @@ export class App {
       active.definition.metadata.skipAfterFailure,
       failure,
     );
-    this.failedSession = session;
-    this.failedCanSkip = actions.canSkip;
-    this.stopRunningScene();
-    this.hudRoot.hidden = true;
-    this.screenRoot.hidden = false;
+    const firstClear = !this.progress.isCompleted(active.definition.metadata.id);
     sound.play(FLOW_SOUND_SLOTS.levelFail);
-    renderLevelFailureScreen(this.screenRoot, {
-      title: failure.title ?? '闯关失败',
-      message: failure.message,
-      canSkip: actions.canSkip,
-      canRetry: actions.canRetry,
-      onRetry: () => this.handleLevelRetry(session),
-      onSkip: () => this.handleLevelSkip(session),
-    });
-  }
 
-  private handleLevelRetry(session: number): void {
-    const active = this.activeLevel;
-    if (!active || active.session !== session || this.failedSession !== session) {
+    if (actions.canSkip) {
+      this.retryLevelId = null;
+      this.levelFailureCounts.delete(active.definition.metadata.id);
+      const elapsedMs = performance.now() - active.startedAt;
+      this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'skipped');
+      this.showLevelResult('failure',
+        '闯关失败',
+        `${failure.message} 已满足跳过条件，本关按通关处理。`,
+        firstClear ? getLevelEgg(active.definition.metadata.id).name : null,
+        () => this.returnAfterLevelSuccess(active, '已满足跳过条件并记为通关'),
+      );
       return;
     }
-    this.startLevel(active.index, 'retry');
+
+    this.retryLevelId = active.definition.metadata.id;
+    this.levelFailureCounts.set(
+      active.definition.metadata.id,
+      (this.levelFailureCounts.get(active.definition.metadata.id) ?? 0) + 1,
+    );
+    this.showLevelResult('failure',
+      '闯关失败',
+      failure.message,
+      null,
+      () => this.showCorridor(active.phaseId, {
+        notice: '挑战失败 · 可重新进入当前关卡',
+        focusLevelId: active.definition.metadata.id,
+        failed: true,
+      }),
+    );
   }
 
   private handleLevelSkip(session: number): void {
     const active = this.activeLevel;
-    if (
-      !active ||
-      active.session !== session ||
-      this.failedSession !== session ||
-      !this.failedCanSkip
-    ) {
+    if (!active || active.session !== session) {
       return;
     }
-
-    this.activeLevel = null;
-    this.failedSession = null;
-    this.failedCanSkip = false;
+    this.retryLevelId = null;
+    this.levelFailureCounts.delete(active.definition.metadata.id);
+    const firstClear = !this.progress.isCompleted(active.definition.metadata.id);
     const elapsedMs = performance.now() - active.startedAt;
     this.progress.recordCompletion(active.definition.metadata.id, elapsedMs, 'skipped');
-    this.advanceAfterLevel(active);
+    sound.play(FLOW_SOUND_SLOTS.levelFail);
+    this.showLevelResult('failure',
+      '闯关失败',
+      '本关已满足跳过条件，按通关处理。',
+      firstClear ? getLevelEgg(active.definition.metadata.id).name : null,
+      () => this.returnAfterLevelSuccess(active, '已满足跳过条件并记为通关'),
+    );
   }
 
-  private continueAfterLevelComplete(active: ActiveLevel): void {
-    if (this.state !== 'level-complete' || this.completedSession !== active.session) {
+  private showLevelResult(
+    outcome: 'success' | 'failure',
+    title: string,
+    message: string,
+    eggName: string | null,
+    onDismiss: () => void,
+  ): void {
+    this.activeLevel = null;
+    this.stopRunningScene();
+    this.hudRoot.hidden = true;
+    this.state = 'level-result';
+    this.screenRoot.hidden = false;
+    this.setGameVisible(true, false);
+    renderLevelResultOverlay(this.screenRoot, {
+      outcome,
+      title,
+      message,
+      ...(eggName ? { eggName } : {}),
+    });
+    this.resultDismiss = onDismiss;
+    window.addEventListener('keydown', this.handleResultKey);
+  }
+
+  private readonly handleResultKey = (event: KeyboardEvent): void => {
+    if (!this.resultDismiss) {
       return;
     }
-    this.completedSession = null;
-    const nextIndex = active.index + 1;
-    if (nextIndex < this.levels.length) {
-      this.enterLevelWithTransition(nextIndex);
-    } else {
-      this.showVideo('eighthEnding');
-    }
-  }
-
-  private advanceAfterLevel(active: ActiveLevel): void {
-    queueMicrotask(() => {
-      if (this.state !== 'level' || this.sessionCounter !== active.session) {
-        return;
-      }
-      const nextIndex = active.index + 1;
-      if (nextIndex < this.levels.length) {
-        this.enterLevelWithTransition(nextIndex);
-      } else {
-        this.showVideo('eighthEnding');
-      }
-    });
-  }
-
-  private enterLevelWithTransition(index: number): void {
-    const definition = this.levels[index];
-    const sequence = definition
-      ? LEVEL_INTRO_SEQUENCES[definition.metadata.id] ?? []
-      : [];
-    if (sequence.length === 0) {
-      this.startLevel(index);
-      return;
-    }
-    this.playVideoSequence(sequence, () => {
-      this.startLevel(index);
-    });
-  }
+    event.preventDefault();
+    const dismiss = this.resultDismiss;
+    this.resultDismiss = null;
+    window.removeEventListener('keydown', this.handleResultKey);
+    this.screenRoot.hidden = true;
+    dismiss();
+  };
 
   private playVideoSequence(
     sequence: readonly VideoStageKind[],
@@ -472,19 +604,31 @@ export class App {
   }
 
   private handleLevelExit(session: number): void {
-    if (this.activeLevel?.session !== session) {
+    const active = this.activeLevel;
+    if (!active || active.session !== session) {
       return;
     }
-    this.showTitle();
+    this.showCorridor(active.phaseId, {
+      notice: '已退出当前关卡，可以重新进入挑战',
+      focusLevelId: active.definition.metadata.id,
+      failed: true,
+    });
   }
 
   private requestLevelExit(): void {
-    if (
-      window.confirm('确定退出本关并返回标题画面吗？本关尚未保留的进度会丢失。')
-    ) {
-      this.showTitle();
+    const active = this.activeLevel;
+    if (!active) {
+      return;
+    }
+    if (window.confirm('确定退出本关并返回建筑通道吗？本关未保存的进度会丢失。')) {
+      this.showCorridor(active.phaseId, {
+        notice: '已退出当前关卡，可以重新进入挑战',
+        focusLevelId: active.definition.metadata.id,
+        failed: true,
+      });
     }
   }
+
 
   private showEnding(): void {
     this.clearVideoSequence();
@@ -516,9 +660,10 @@ export class App {
 
   private leaveLevel(): void {
     this.activeLevel = null;
-    this.failedSession = null;
-    this.failedCanSkip = false;
-    this.completedSession = null;
+    if (this.resultDismiss) {
+      window.removeEventListener('keydown', this.handleResultKey);
+      this.resultDismiss = null;
+    }
     this.stopRunningScene();
     // 关卡的音乐与环境循环统一在这里收尾，避免残留到视频或标题页。
     sound.stopLoops();
@@ -541,9 +686,9 @@ export class App {
     this.videoStage = null;
   }
 
-  private setGameVisible(visible: boolean): void {
+  private setGameVisible(visible: boolean, showHud = visible): void {
     this.gameRoot.classList.toggle('is-visible', visible);
     this.gameRoot.setAttribute('aria-hidden', String(!visible));
-    this.hudRoot.hidden = !visible;
+    this.hudRoot.hidden = !showHud;
   }
 }

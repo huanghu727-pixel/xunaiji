@@ -3,7 +3,10 @@ export const LEVEL_EIGHT_CONFIG = {
   stamina: {
     initial: 50,
     max: 100,
-    drainPerSecond: 16,
+    firstAttemptDrainPerSecond: 105,
+    drainReductionPerFailure: 32,
+    minimumBaseDrainPerSecond: 8,
+    drainIncreasePerSecond: 6,
     clickGain: 8,
     clickCooldownMs: 90,
   },
