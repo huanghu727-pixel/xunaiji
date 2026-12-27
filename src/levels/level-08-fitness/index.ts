@@ -9,6 +9,7 @@ import { LEVEL_SOUNDS, SOUND_SLOTS } from './assets/soundSlots';
 import { LEVEL_EIGHT_CONFIG } from './config';
 import {
   advanceStamina,
+  getStaminaDrainPerSecond,
   getStrainLevel,
   hasStaminaFailed,
   restoreStamina,
@@ -167,7 +168,12 @@ class FitnessLevelScene extends LevelScene {
       return;
     }
 
-    this.stamina = advanceStamina(this.stamina, delta, config.stamina.drainPerSecond);
+    const drainPerSecond = getStaminaDrainPerSecond(
+      this.failureCount,
+      this.elapsedMs,
+      config.stamina,
+    );
+    this.stamina = advanceStamina(this.stamina, delta, drainPerSecond);
     // 体力越低心跳越响越快；最后三秒加入倒计时提示。
     const strain = getStrainLevel(this.stamina, config.stamina.max);
     sound.setLoop(SOUND_SLOTS.heartbeat, {
@@ -412,8 +418,13 @@ class FitnessLevelScene extends LevelScene {
     this.statusText.setText(
       `坚持 ${(Math.min(this.elapsedMs, config.durationMs) / 1_000).toFixed(1)} / ${(config.durationMs / 1_000).toFixed(0)} 秒`,
     );
+    const currentDrain = getStaminaDrainPerSecond(
+      this.failureCount,
+      this.elapsedMs,
+      config.stamina,
+    );
     this.staminaText
-      .setText(`体力 ${this.stamina.toFixed(0)} / ${config.stamina.max}`)
+      .setText(`体力 ${this.stamina.toFixed(0)} / ${config.stamina.max} · 流失 ${currentDrain.toFixed(0)} / 秒`)
       .setColor(ratio <= 0.3 ? '#fb8a78' : '#f4bf4f');
     this.syncGuide(ratio);
   }
@@ -428,7 +439,7 @@ class FitnessLevelScene extends LevelScene {
       this.guide.setText('体力过低 · 快速点击整个画面补充体力');
       return;
     }
-    this.guide.setText('快速点击整个画面补充体力 · 坚持到 10 秒');
+    this.guide.setText(`第 ${this.failureCount + 1} 次挑战 · 失败会减慢基础流失，但速度仍会随时间加快`);
   }
 }
 

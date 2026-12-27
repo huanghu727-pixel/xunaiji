@@ -158,6 +158,46 @@ export function renderLevelFailureScreen(
   container.replaceChildren(screen);
 }
 
+export interface LevelResultOverlayOptions {
+  readonly outcome: 'success' | 'failure';
+  readonly title: string;
+  readonly message: string;
+  readonly eggName?: string;
+}
+
+export function renderLevelResultOverlay(
+  container: HTMLElement,
+  options: LevelResultOverlayOptions,
+): void {
+  const screen = el(
+    'section',
+    `screen level-result-screen level-result-overlay level-result-overlay--${options.outcome}`,
+  );
+  screen.dataset.screen = 'level-result-overlay';
+
+  const card = el('div', 'level-result-card');
+  const copy = el('div', 'level-result-copy');
+  copy.append(
+    el('p', 'eyebrow', 'LEVEL RESULT'),
+    el('h2', 'level-result-title', options.title),
+    el('p', 'level-result-message', options.message),
+  );
+  if (options.eggName) {
+    copy.append(
+      el(
+        'p',
+        'level-result-egg',
+        `恭喜你得到了「${options.eggName}」彩蛋`,
+      ),
+    );
+  }
+  copy.append(el('p', 'level-result-key-hint', '按任意键回到建筑'));
+
+  card.append(copy);
+  screen.append(card);
+  container.replaceChildren(screen);
+}
+
 export interface LevelCompleteScreenOptions {
   readonly levelNumber: number;
   readonly totalLevels: number;

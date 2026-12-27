@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_SETTINGS } from '../config/game';
+import { WorldScene } from '../world/WorldScene';
+import { WORLD_SCENE_KEY } from '../world/config';
 import { levelSceneKey, type LevelDefinition } from './contracts';
 
 export function createGame(levels: readonly LevelDefinition[]): Phaser.Game {
@@ -35,6 +37,8 @@ export function createGame(levels: readonly LevelDefinition[]): Phaser.Game {
       roundPixels: true,
     },
   });
+
+  game.scene.add(WORLD_SCENE_KEY, WorldScene, false);
 
   for (const level of levels) {
     game.scene.add(levelSceneKey(level.metadata.id), level.sceneClass, false);

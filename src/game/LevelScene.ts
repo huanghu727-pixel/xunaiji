@@ -24,6 +24,7 @@ export abstract class LevelScene extends Phaser.Scene {
   private runtime: LevelRuntime | null = null;
   private settled = false;
   private attemptMode: LevelAttemptMode = 'fresh';
+  private failures = 0;
 
   protected constructor(levelId: string) {
     super({ key: levelSceneKey(levelId) });
@@ -32,6 +33,7 @@ export abstract class LevelScene extends Phaser.Scene {
   public init(data: LevelStartData): void {
     this.runtime = data.runtime;
     this.attemptMode = data.attemptMode;
+    this.failures = Math.max(0, data.failureCount);
     this.settled = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
   }
@@ -41,6 +43,8 @@ export abstract class LevelScene extends Phaser.Scene {
   }
 
   public create(): void {
+    // 关卡统一使用纵向重力；探索场景会在创建时临时切换为 0。
+    this.physics.world.gravity.y = 1_500;
     this.buildLevel();
   }
 
@@ -60,6 +64,10 @@ export abstract class LevelScene extends Phaser.Scene {
     return this.attemptMode === 'retry';
   }
 
+  /** 本关在当前存档中连续失败的次数；首次进入为 0。 */
+  protected get failureCount(): number {
+    return this.failures;
+  }
   /** 可选：清理本关自己创建的全局监听、计时器或外部订阅。 */
   protected teardownLevel(): void {}
 

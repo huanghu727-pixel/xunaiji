@@ -41,6 +41,7 @@ export type LevelAttemptMode = 'fresh' | 'retry';
 export interface LevelStartData {
   readonly runtime: LevelRuntime;
   readonly attemptMode: LevelAttemptMode;
+  readonly failureCount: number;
 }
 
 export interface LevelDefinition {

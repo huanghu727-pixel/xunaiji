@@ -677,6 +677,58 @@ button:focus-visible {
   margin-top: clamp(1.25rem, 2.8vw, 2rem);
 }
 
+.level-result-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7%;
+  background: rgba(20, 14, 12, 0.62);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.level-result-overlay .level-result-card {
+  width: min(34rem, 88%);
+  pointer-events: auto;
+  text-align: center;
+  align-items: center;
+  border-color: #e5ad58;
+}
+
+.level-result-overlay--success .level-result-card {
+  border-color: #6f9f62;
+}
+
+.level-result-overlay--failure .level-result-card {
+  border-color: #b0513e;
+}
+
+.level-result-overlay .level-result-copy {
+  align-items: center;
+}
+
+.level-result-egg {
+  margin: 1rem 0 0;
+  padding: 0.7rem 1rem;
+  color: #2b211b;
+  background: #e7d4ad;
+  border: 3px solid #2b211b;
+  font-weight: 800;
+}
+
+.level-result-key-hint {
+  margin: 1.15rem 0 0;
+  color: #e5ad58;
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 900px) {
+  .level-result-overlay .level-result-card {
+    width: min(34rem, 94%);
+  }
+}
+
 /* ---------- Ending ---------- */
 
 .ending-screen {

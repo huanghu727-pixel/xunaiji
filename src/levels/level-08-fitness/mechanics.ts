@@ -21,3 +21,25 @@ export function getStrainLevel(current: number, max: number): number {
   }
   return Math.min(1, Math.max(0, 1 - current / max));
 }
+
+export interface StaminaDrainProgression {
+  readonly firstAttemptDrainPerSecond: number;
+  readonly drainReductionPerFailure: number;
+  readonly minimumBaseDrainPerSecond: number;
+  readonly drainIncreasePerSecond: number;
+}
+
+/** 失败次数降低基础流失速度，单次挑战内流失速度仍随时间持续加快。 */
+export function getStaminaDrainPerSecond(
+  failureCount: number,
+  elapsedMs: number,
+  config: StaminaDrainProgression,
+): number {
+  const baseDrain = Math.max(
+    config.minimumBaseDrainPerSecond,
+    config.firstAttemptDrainPerSecond -
+      Math.max(0, failureCount) * config.drainReductionPerFailure,
+  );
+  const elapsedSeconds = Math.max(0, elapsedMs) / 1_000;
+  return baseDrain + elapsedSeconds * config.drainIncreasePerSecond;
+}

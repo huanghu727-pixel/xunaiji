@@ -14,6 +14,13 @@ describe('level-07-haunted-house mechanics', () => {
     expect(isWall(HAUNTED_MAP, 1.5, 1.5)).toBe(false);
     expect(isWall(HAUNTED_MAP, 0.5, 1.5)).toBe(true);
     expect(isWall(HAUNTED_MAP, 6.5, 6.5)).toBe(false);
+    expect(isWall(HAUNTED_MAP, 6.5, 2.5)).toBe(true);
+    expect(isWall(HAUNTED_MAP, 1.5, 6.5)).toBe(false);
+    expect(isWall(HAUNTED_MAP, 1.5, 7.5)).toBe(false);
+    expect(isWall(HAUNTED_MAP, 2.5, 7.5)).toBe(false);
+    expect(isWall(HAUNTED_MAP, 3.5, 7.5)).toBe(false);
+    expect(isWall(HAUNTED_MAP, 3.5, 8.5)).toBe(true);
+    expect(HAUNTED_MAP).toHaveLength(9);
   });
 
   it('幽灵在限定水平范围内按时间巡逻', () => {
